@@ -6,6 +6,7 @@ import LectorInmersivo from '@/components/LectorInmersivo';
 import ChatConLibro from '@/components/ChatConLibro';
 import ResenasLibro from '@/components/ResenasLibro';
 import React, { useState, useMemo, useEffect } from 'react';
+import PodcastLibroIA from '@/components/PodcastLibroIA';
 import {
   BookOpen,
   Search,
@@ -631,7 +632,16 @@ const detenerAudio = () => {
              idioma={idioma}
            />
          </div>
-
+         <div className="mt-3">
+           <PodcastLibroIA
+             titulo={libroSeleccionado.titulo}
+             autor={libroSeleccionado.autor}
+             categoria={libroSeleccionado.categoriaPrincipal}
+             subcategoria={libroSeleccionado.subcategoria}
+             sinopsis={libroSeleccionado.sinopsis[idioma]}
+             idioma={idioma}
+           />
+         </div>
          <div className="mt-3">
            <button
              type="button"

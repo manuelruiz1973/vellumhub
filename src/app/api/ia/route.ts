@@ -22,16 +22,59 @@ Devuelve ÚNICAMENTE un JSON válido sin bloques markdown con exactamente estas 
   "guionBookTok": "Guion viral de 30 segundos para TikTok/Reels con gancho inicial fuerte, desarrollo y llamado a la acción a VellumHub",
   "postRedes": "Publicación lista para Instagram y LinkedIn con 5 hashtags estratégicos"
 }`;
+    } else if (accion === 'podcast_libro') {
+      prompt = `Eres el productor del podcast oficial de VellumHub. Crea un diálogo dinámico, natural y entretenido entre dos presentadores: "Sofia" (entusiasta, analítica) y "Mateo" (práctico, curioso) debatiendo sobre el libro "${libro.titulo}" de ${libro.autor} (Categoría: ${libro.categoria} - ${libro.subcategoria}). Sinopsis: "${libro.sinopsis}".
+Devuelve ÚNICAMENTE un JSON válido sin bloques markdown con un arreglo "dialogo" de exactamente 6 intervenciones cortas (alternando Sofia y Mateo) en idioma "${idioma}":
+{
+  "dialogo": [
+    { "locutor": "Sofia", "texto": "..." },
+    { "locutor": "Mateo", "texto": "..." },
+    { "locutor": "Sofia", "texto": "..." },
+    { "locutor": "Mateo", "texto": "..." },
+    { "locutor": "Sofia", "texto": "..." },
+    { "locutor": "Mateo", "texto": "..." }
+  ]
+}`;
     } else {
       prompt = `Eres el Asistente Oficial de VellumHub, una plataforma global de autopublicación donde los autores ganan el 80% de regalías y los lectores compran eBooks con tarjeta global o Yape/Plin (+51 904 017 098). Responde de forma amable, clara y breve (máximo 70 palabras) en idioma "${idioma}" a esta consulta del usuario: "${mensaje}".`;
     }
 
     if (!apiKey) {
+      if (accion === 'podcast_libro') {
+        return NextResponse.json({
+          dialogo: [
+            {
+              locutor: 'Sofia',
+              texto: `¡Bienvenidos a VellumHub Podcast! Hoy analizamos una obra fascinante: "${libro.titulo}", escrita por ${libro.autor}.`,
+            },
+            {
+              locutor: 'Mateo',
+              texto: `Así es, Sofía. Me llamó mucho la atención su enfoque dentro de ${libro.subcategoria}. ¿Cuál dirías que es el gancho principal del libro?`,
+            },
+            {
+              locutor: 'Sofia',
+              texto: `Sin duda cómo aborda la esencia de la obra: ${libro.sinopsis} Lo hace de manera directa y atrapante.`,
+            },
+            {
+              locutor: 'Mateo',
+              texto: `Totalmente. Además, para quienes buscan lecturas de ${libro.categoria} que realmente aporten valor sin rodeos, este título da en el clavo.`,
+            },
+            {
+              locutor: 'Sofia',
+              texto: `Y lo mejor es que pueden leer el primer capítulo en el Lector Inmersivo o descargarlo al instante aquí en VellumHub.`,
+            },
+            {
+              locutor: 'Mateo',
+              texto: `Una recomendación imperdible de la semana. ¡No dejen de darle un vistazo!`,
+            },
+          ],
+        });
+      }
       if (accion === 'marketing_autor') {
         return NextResponse.json({
-          sinopsisComercial: `Descubre "${libro.titulo}", la nueva obra de ${libro.autor || 'un autor visionario'} dentro de ${libro.subcategoria}. Diseñada para transformar tu perspectiva con ideas claras, ritmo envolvente y herramientas aplicables desde la primera página. Una lectura imprescindible en ${libro.categoria} que ya está disponible en todo el mundo a través de VellumHub.`,
-          guionBookTok: `🎬 GANCHO (0-3s): "Si te interesa ${libro.subcategoria}, detente y mira este libro..."\n📖 DESARROLLO (3-20s): "Acabo de publicar '${libro.titulo}' donde revelo paso a paso cómo dominar este tema sin rodeos."\n🚀 CIERRE (20-30s): "Encuéntralo hoy en VellumHub (link en mi perfil) y lee el primer capítulo gratis."`,
-          postRedes: `✨ ¡Ya disponible en todo el mundo! Te presento mi nuevo libro: "${libro.titulo}". Una obra creada con dedicación dentro de ${libro.categoria}. Consíguelo hoy en VellumHub en formato digital y audiolibro IA. 📚🚀 #VellumHub #BookTok #NuevosLibros #LecturaRecomendada #Autopublicacion`,
+          sinopsisComercial: `Descubre "${libro.titulo}", la nueva obra de ${libro.autor || 'un autor visionario'} dentro de ${libro.subcategoria}. Diseñada para transformar tu perspectiva con ideas claras, ritmo envolvente y herramientas aplicables desde la primera página. Una lectura imprescindible en ${libro.categoria} disponible en todo el mundo en VellumHub.`,
+          guionBookTok: `🎬 GANCHO (0-3s): "Si te interesa ${libro.subcategoria}, detente y mira este libro..."\n📖 DESARROLLO (3-20s): "Acabo de publicar '${libro.titulo}' donde revelo paso a paso cómo dominar este tema sin rodeos."\n🚀 CIERRE (20-30s): "Encuéntralo hoy en VellumHub y lee el primer capítulo gratis."`,
+          postRedes: `✨ ¡Ya disponible en todo el mundo! Te presento mi nuevo libro: "${libro.titulo}". Consíguelo hoy en VellumHub en formato digital y audiolibro IA. 📚🚀 #VellumHub #BookTok #NuevosLibros #LecturaRecomendada`,
         });
       }
       if (accion === 'resumen') {
@@ -64,7 +107,7 @@ Devuelve ÚNICAMENTE un JSON válido sin bloques markdown con exactamente estas 
     const data = await geminiRes.json();
     const textoIA = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
-    if (accion === 'marketing_autor') {
+    if (accion === 'marketing_autor' || accion === 'podcast_libro') {
       const limpio = textoIA.replace(/```json|```/g, '').trim();
       const parsed = JSON.parse(limpio);
       return NextResponse.json(parsed);
