@@ -3,6 +3,7 @@ import AsistenteIA from '@/components/AsistenteIA';
 import { Volume2, Square, Sparkles as SparklesIcon } from 'lucide-react';
 import NarradorLibro from '@/components/NarradorLibro';
 import LectorInmersivo from '@/components/LectorInmersivo';
+import ChatConLibro from '@/components/ChatConLibro';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   BookOpen,
@@ -628,6 +629,16 @@ const detenerAudio = () => {
               <BookOpen className="w-4 h-4 text-amber-600" />
               Abrir Lector Inmersivo (Modo Sepia / Noche / Letra)
             </button>
+                        <div className="mt-4">
+              <ChatConLibro
+                titulo={libroSeleccionado.titulo}
+                autor={libroSeleccionado.autor}
+                categoria={libroSeleccionado.categoriaPrincipal}
+                subcategoria={libroSeleccionado.subcategoria}
+                sinopsis={libroSeleccionado.sinopsis[idioma]}
+                idioma={idioma}
+              />
+            </div>
             {resumenIA && (
               <div className="mt-3 p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl text-xs text-slate-800 whitespace-pre-line leading-relaxed">
                 <p className="font-extrabold text-amber-900 mb-1">Resumen IA:</p>
