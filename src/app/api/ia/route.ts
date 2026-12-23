@@ -14,11 +14,26 @@ Sinopsis: "${libro.sinopsis}"
 Fragmento / Capítulo 1: "${libro.capitulo || 'No disponible aún'}"
 Pregunta del lector: "${mensaje}"
 Reglas: Responde en primera persona como la obra o como su guía experto, de forma clara, didáctica y sin inventar datos fuera del contexto (máximo 85 palabras).`;
+    } else if (accion === 'marketing_autor') {
+      prompt = `Eres un director de marketing editorial y estratega de BookTok. El autor "${libro.autor || 'Autor Independiente'}" va a publicar el libro "${libro.titulo}" en la categoría "${libro.categoria} - ${libro.subcategoria}" (Idioma: ${libro.idiomaObra}). Idea base del autor: "${libro.sinopsis || 'Obra original de alto impacto'}".
+Devuelve ÚNICAMENTE un JSON válido sin bloques markdown con exactamente estas 3 claves de texto en idioma "${idioma}":
+{
+  "sinopsisComercial": "Sinopsis persuasiva de 3 párrafos cortos lista para vender en tienda (máx 110 palabras)",
+  "guionBookTok": "Guion viral de 30 segundos para TikTok/Reels con gancho inicial fuerte, desarrollo y llamado a la acción a VellumHub",
+  "postRedes": "Publicación lista para Instagram y LinkedIn con 5 hashtags estratégicos"
+}`;
     } else {
       prompt = `Eres el Asistente Oficial de VellumHub, una plataforma global de autopublicación donde los autores ganan el 80% de regalías y los lectores compran eBooks con tarjeta global o Yape/Plin (+51 904 017 098). Responde de forma amable, clara y breve (máximo 70 palabras) en idioma "${idioma}" a esta consulta del usuario: "${mensaje}".`;
     }
 
     if (!apiKey) {
+      if (accion === 'marketing_autor') {
+        return NextResponse.json({
+          sinopsisComercial: `Descubre "${libro.titulo}", la nueva obra de ${libro.autor || 'un autor visionario'} dentro de ${libro.subcategoria}. Diseñada para transformar tu perspectiva con ideas claras, ritmo envolvente y herramientas aplicables desde la primera página. Una lectura imprescindible en ${libro.categoria} que ya está disponible en todo el mundo a través de VellumHub.`,
+          guionBookTok: `🎬 GANCHO (0-3s): "Si te interesa ${libro.subcategoria}, detente y mira este libro..."\n📖 DESARROLLO (3-20s): "Acabo de publicar '${libro.titulo}' donde revelo paso a paso cómo dominar este tema sin rodeos."\n🚀 CIERRE (20-30s): "Encuéntralo hoy en VellumHub (link en mi perfil) y lee el primer capítulo gratis."`,
+          postRedes: `✨ ¡Ya disponible en todo el mundo! Te presento mi nuevo libro: "${libro.titulo}". Una obra creada con dedicación dentro de ${libro.categoria}. Consíguelo hoy en VellumHub en formato digital y audiolibro IA. 📚🚀 #VellumHub #BookTok #NuevosLibros #LecturaRecomendada #Autopublicacion`,
+        });
+      }
       if (accion === 'resumen') {
         return NextResponse.json({
           respuesta: `• Idea central: "${libro.titulo}" ofrece una perspectiva profunda dentro de ${libro.subcategoria}.\n• Qué encontrarás: Conceptos prácticos y narrativa envolvente desarrollada por ${libro.autor}.\n• Ideal para: Lectores apasionados por ${libro.categoria} que buscan contenido directo y aplicable.`,
@@ -26,12 +41,12 @@ Reglas: Responde en primera persona como la obra o como su guía experto, de for
       }
       if (accion === 'chat_libro') {
         return NextResponse.json({
-          respuesta: `Sobre "${libro.titulo}" (${libro.autor}): ${libro.sinopsis} Si deseas profundizar en los capítulos completos y aplicar cada concepto, puedes adquirir el eBook o escucharlo en nuestro Lector Inmersivo.`,
+          respuesta: `Sobre "${libro.titulo}" (${libro.autor}): ${libro.sinopsis} Si deseas profundizar en los capítulos completos, puedes adquirir el eBook o escucharlo en nuestro Lector Inmersivo.`,
         });
       }
       return NextResponse.json({
         respuesta:
-          '¡Hola! Soy tu guía de VellumHub. Si eres autor, haz clic en "Publicar mi Libro Gratis" para subir tu obra y ganar el 80% de regalías. Si buscas lectura, filtra por categoría o idioma en el catálogo.',
+          '¡Hola! Soy tu guía de VellumHub. Haz clic en "Publicar mi Libro Gratis" para subir tu obra y ganar el 80% de regalías, o explora el catálogo global.',
       });
     }
 
@@ -47,14 +62,20 @@ Reglas: Responde en primera persona como la obra o como su guía experto, de for
     );
 
     const data = await geminiRes.json();
-    const textoIA =
-      data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-      'No se pudo generar la respuesta en este momento.';
+    const textoIA = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
-    return NextResponse.json({ respuesta: textoIA });
+    if (accion === 'marketing_autor') {
+      const limpio = textoIA.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(limpio);
+      return NextResponse.json(parsed);
+    }
+
+    return NextResponse.json({
+      respuesta: textoIA || 'No se pudo generar la respuesta en este momento.',
+    });
   } catch {
     return NextResponse.json(
-      { respuesta: 'Ocurrió un error al consultar la IA del libro.' },
+      { respuesta: 'Ocurrió un error al consultar la IA.' },
       { status: 500 }
     );
   }

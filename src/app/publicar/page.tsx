@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import AsistenteMarketingAutor from '@/components/AsistenteMarketingAutor';
 import {
   BookOpen,
   Upload,
@@ -405,6 +406,17 @@ export default function PublicarLibroPage() {
                   />
                 </div>
               </div>
+                           <AsistenteMarketingAutor
+               titulo={titulo}
+               autor={autor}
+               categoria={categoria}
+               subcategoria={subcategoria}
+               idiomaObra={idiomaObra}
+               sinopsisActual={sinopsis}
+               idiomaUI={idioma}
+               onAplicarSinopsis={(nueva) => setSinopsis(nueva)}
+            />
+             /
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                 <h2 className="text-lg font-bold text-[#0B192C]">{t.step2}</h2>
 
