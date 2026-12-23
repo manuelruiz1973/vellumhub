@@ -1,69 +1,632 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  BookOpen,
+  Search,
+  Globe,
+  Feather,
+  Star,
+  Sparkles,
+  CheckCircle2,
+  X,
+  ArrowRight,
+  Layers,
+  CreditCard,
+  Smartphone,
+  Loader2,
+} from 'lucide-react';
+import {
+  LIBROS_INICIALES,
+  CATEGORIAS_AMAZON,
+  Idioma,
+  Libro,
+} from '@/data/libros';
+import { supabase } from '@/lib/supabase';
+
+interface LibroConPortada extends Libro {
+  portadaUrl?: string | null;
+}
+
+const TEXTOS: Record<
+  Idioma,
+  {
+    badge: string;
+    heroTitle: string;
+    heroSubtitle: string;
+    ctaPublish: string;
+    ctaExplore: string;
+    searchPlaceholder: string;
+    allCategories: string;
+    allLanguages: string;
+    featuredTitle: string;
+    royaltyBanner: string;
+    royaltyDesc: string;
+    previewBtn: string;
+    buyBtn: string;
+    reviews: string;
+    noResults: string;
+    modalSample: string;
+    emailLabel: string;
+    emailPh: string;
+    payGlobalBtn: string;
+    payLocalBtn: string;
+  }
+> = {
+  es: {
+    badge: 'Plataforma Global de Autopublicación • 80% Regalías',
+    heroTitle: 'Publica tu libro sin fronteras. Llega a lectores de todo el mundo.',
+    heroSubtitle:
+      'Ficción, no ficción, manuales técnicos y todas las categorías globales en un solo lugar. Sube tu manuscrito en minutos y conserva el control total de tu obra.',
+    ctaPublish: 'Publicar mi Libro Gratis',
+    ctaExplore: 'Explorar Catálogo',
+    searchPlaceholder: 'Buscar por título, autor o tema técnico...',
+    allCategories: 'Todas las categorías',
+    allLanguages: 'Todos los idiomas',
+    featuredTitle: 'Catálogo Global Destacado',
+    royaltyBanner: '¿Eres escritor, investigador o especialista?',
+    royaltyDesc:
+      'Publica gratis en español, inglés o portugués y gana hasta el 80% de regalías netas por cada venta mundial.',
+    previewBtn: 'Vista previa',
+    buyBtn: 'Comprar eBook',
+    reviews: 'reseñas',
+    noResults: 'No se encontraron libros con esos filtros.',
+    modalSample: 'Fragmento de lectura gratuita (Capítulo 1)',
+    emailLabel: 'Correo electrónico para recibir tu eBook:',
+    emailPh: 'tu-correo@ejemplo.com',
+    payGlobalBtn: 'Tarjeta Global (USD)',
+    payLocalBtn: 'Yape / Plin / Mercado Pago',
+  },
+  en: {
+    badge: 'Global Self-Publishing Platform • 80% Royalties',
+    heroTitle: 'Publish your book without borders. Reach readers worldwide.',
+    heroSubtitle:
+      'Fiction, non-fiction, technical manuals, and every global category in one place. Upload your manuscript in minutes and keep full control of your work.',
+    ctaPublish: 'Publish My Book Free',
+    ctaExplore: 'Explore Catalog',
+    searchPlaceholder: 'Search by title, author, or technical topic...',
+    allCategories: 'All Categories',
+    allLanguages: 'All Languages',
+    featuredTitle: 'Featured Global Catalog',
+    royaltyBanner: 'Are you an author, researcher, or specialist?',
+    royaltyDesc:
+      'Publish for free in English, Spanish, or Portuguese and earn up to 80% net royalties on every global sale.',
+    previewBtn: 'Preview',
+    buyBtn: 'Buy eBook',
+    reviews: 'reviews',
+    noResults: 'No books found matching your filters.',
+    modalSample: 'Free Reading Sample (Chapter 1)',
+    emailLabel: 'Email address to receive your eBook:',
+    emailPh: 'you@example.com',
+    payGlobalBtn: 'Global Card (USD)',
+    payLocalBtn: 'LatAm / Mercado Pago',
+  },
+  pt: {
+    badge: 'Plataforma Global de Autopublicação • 80% de Royalties',
+    heroTitle: 'Publique seu livro sem fronteiras. Alcance leitores no mundo todo.',
+    heroSubtitle:
+      'Ficção, não ficção, manuais técnicos e todas as categorias globais em um só lugar. Envie seu manuscrito em minutos e mantenha controle total da sua obra.',
+    ctaPublish: 'Publicar Meu Livro Grátis',
+    ctaExplore: 'Explorar Catálogo',
+    searchPlaceholder: 'Buscar por título, autor ou tema técnico...',
+    allCategories: 'Todas as categorias',
+    allLanguages: 'Todos os idiomas',
+    featuredTitle: 'Catálogo Global em Destaque',
+    royaltyBanner: 'Você é escritor, pesquisador ou especialista?',
+    royaltyDesc:
+      'Publique gratuitamente em português, espanhol ou inglês e ganhe até 80% de royalties líquidos em cada venda mundial.',
+    previewBtn: 'Prévia',
+    buyBtn: 'Comprar eBook',
+    reviews: 'avaliações',
+    noResults: 'Nenhum livro encontrado com esses filtros.',
+    modalSample: 'Amostra de leitura gratuita (Capítulo 1)',
+    emailLabel: 'E-mail para receber seu eBook:',
+    emailPh: 'seu-email@exemplo.com',
+    payGlobalBtn: 'Cartão Global (USD)',
+    payLocalBtn: 'Mercado Pago / Local',
+  },
+};
+export default function VellumHubHome() {
+  const [idioma, setIdioma] = useState<Idioma>('es');
+  const [busqueda, setBusqueda] = useState('');
+  const [categoriaActiva, setCategoriaActiva] = useState<string>('ALL');
+  const [subcategoriaActiva, setSubcategoriaActiva] = useState<string>('ALL');
+  const [idiomaLibroFiltro, setIdiomaLibroFiltro] = useState<string>('ALL');
+  const [librosSupabase, setLibrosSupabase] = useState<LibroConPortada[]>([]);
+  const [libroSeleccionado, setLibroSeleccionado] = useState<LibroConPortada | null>(null);
+  const [compradorEmail, setCompradorEmail] = useState('');
+  const [procesandoPago, setProcesandoPago] = useState<'stripe' | 'mercadopago' | null>(null);
+
+  const t = TEXTOS[idioma];
+
+  useEffect(() => {
+    async function cargarLibrosReales() {
+      const { data, error } = await supabase
+        .from('libros')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (!error && data) {
+        const mapeados: LibroConPortada[] = data.map((row) => ({
+          id: row.id,
+          titulo: row.titulo,
+          autor: row.autor,
+          categoriaPrincipal: row.categoria_principal as Libro['categoriaPrincipal'],
+          subcategoria: row.subcategoria,
+          idiomaLibro: row.idioma_libro as Libro['idiomaLibro'],
+          precioUSD: Number(row.precio_usd),
+          calificacion: Number(row.calificacion || 5.0),
+          resenas: Number(row.resenas || 1),
+          portadaColor: 'from-slate-800 to-blue-950',
+          portadaUrl: row.portada_url,
+          sinopsis: {
+            es: row.sinopsis,
+            en: row.sinopsis,
+            pt: row.sinopsis,
+          },
+        }));
+        setLibrosSupabase(mapeados);
+      }
+    }
+    cargarLibrosReales();
+  }, []);
+
+  const todosLosLibros: LibroConPortada[] = useMemo(() => {
+    return [...librosSupabase, ...LIBROS_INICIALES];
+  }, [librosSupabase]);
+
+  const librosFiltrados = useMemo(() => {
+    return todosLosLibros.filter((libro) => {
+      const coincideTexto =
+        libro.titulo.toLowerCase().includes(busqueda.toLowerCase()) ||
+        libro.autor.toLowerCase().includes(busqueda.toLowerCase()) ||
+        libro.subcategoria.toLowerCase().includes(busqueda.toLowerCase());
+
+      const coincideCat =
+        categoriaActiva === 'ALL' || libro.categoriaPrincipal === categoriaActiva;
+
+      const coincideSub =
+        subcategoriaActiva === 'ALL' || libro.subcategoria === subcategoriaActiva;
+
+      const coincideIdioma =
+        idiomaLibroFiltro === 'ALL' || libro.idiomaLibro === idiomaLibroFiltro;
+
+      return coincideTexto && coincideCat && coincideSub && coincideIdioma;
+    });
+  }, [todosLosLibros, busqueda, categoriaActiva, subcategoriaActiva, idiomaLibroFiltro]);
+
+  const handleSeleccionarCategoria = (cat: string) => {
+    setCategoriaActiva(cat);
+    setSubcategoriaActiva('ALL');
+  };
+
+  const iniciarCompra = async (metodo: 'stripe' | 'mercadopago') => {
+    if (!libroSeleccionado) return;
+    if (!compradorEmail || !compradorEmail.includes('@')) {
+      alert('Por favor ingresa un correo electrónico válido para enviarte el libro.');
+      return;
+    }
+
+    setProcesandoPago(metodo);
+    try {
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          libroId: libroSeleccionado.id,
+          titulo: libroSeleccionado.titulo,
+          precioUSD: libroSeleccionado.precioUSD,
+          compradorEmail,
+          metodo,
+        }),
+      });
+      const data = await res.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        alert(data.error || 'No se pudo iniciar el pago');
+      }
+    } catch {
+      alert('Error de conexión al procesar el pago');
+    } finally {
+      setProcesandoPago(null);
+    }
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
+      <header className="sticky top-0 z-40 bg-[#0B192C] text-white border-b border-slate-800 shadow-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="bg-amber-500 text-[#0B192C] p-1.5 rounded-lg">
+              <BookOpen className="w-6 h-6" />
+            </div>
+            <span className="text-xl font-bold tracking-tight">
+              Vellum<span className="text-amber-400">Hub</span>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="flex items-center bg-slate-800/80 rounded-lg p-1 border border-slate-700">
+              <Globe className="w-4 h-4 text-slate-400 ml-2 mr-1" />
+              {(['es', 'en', 'pt'] as Idioma[]).map((lang) => (
+                <button
+                  key={lang}
+                  onClick={() => setIdioma(lang)}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-md uppercase transition ${
+                    idioma === lang
+                      ? 'bg-amber-500 text-[#0B192C]'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {lang}
+                </button>
+              ))}
+            </div>
+
+            <a
+              href="/publicar"
+              className="hidden sm:inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-[#0B192C] font-semibold text-sm px-4 py-2 rounded-lg transition"
+            >
+              <Feather className="w-4 h-4" />
+              {t.ctaPublish}
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <section className="bg-gradient-to-br from-[#0B192C] via-[#102542] to-[#1B3B6F] text-white py-16 sm:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div className="inline-flex items-center gap-2 bg-white/10 border border-white/15 px-4 py-1.5 rounded-full text-amber-300 text-xs sm:text-sm font-medium mb-6">
+            <Sparkles className="w-4 h-4" />
+            {t.badge}
+          </div>
+
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight max-w-4xl mx-auto leading-tight">
+            {t.heroTitle}
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+
+          <p className="mt-5 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto">
+            {t.heroSubtitle}
           </p>
+
+          <div className="mt-8 flex flex-col sm:flex-row justify-center gap-4">
+            <a
+              href="/publicar"
+              className="inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-[#0B192C] font-bold px-7 py-3.5 rounded-xl shadow-lg transition"
+            >
+              <Feather className="w-5 h-5" />
+              {t.ctaPublish}
+            </a>
+            <a
+              href="#catalogo"
+              className="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white font-semibold px-7 py-3.5 rounded-xl border border-white/20 transition"
+            >
+              {t.ctaExplore}
+              <ArrowRight className="w-4 h-4" />
+            </a>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+      </section>
+      <main id="catalogo" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder={t.searchPlaceholder}
+              className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0B192C] text-sm"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          </div>
+
+          <select
+            value={idiomaLibroFiltro}
+            onChange={(e) => setIdiomaLibroFiltro(e.target.value)}
+            className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0B192C]"
           >
-            Documentation
-          </a>
+            <option value="ALL">{t.allLanguages}</option>
+            <option value="Español">Español</option>
+            <option value="Inglés">English</option>
+            <option value="Portugués">Português</option>
+          </select>
         </div>
+
+        <div className="mt-6 flex flex-wrap gap-2">
+          <button
+            onClick={() => handleSeleccionarCategoria('ALL')}
+            className={`px-4 py-2 rounded-full text-sm font-semibold transition ${
+              categoriaActiva === 'ALL'
+                ? 'bg-[#0B192C] text-white'
+                : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            {t.allCategories}
+          </button>
+
+          {(Object.keys(CATEGORIAS_AMAZON) as Libro['categoriaPrincipal'][]).map((catKey) => (
+            <button
+              key={catKey}
+              onClick={() => handleSeleccionarCategoria(catKey)}
+              className={`px-4 py-2 rounded-full text-sm font-semibold transition ${
+                categoriaActiva === catKey
+                  ? 'bg-[#0B192C] text-white'
+                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              {CATEGORIAS_AMAZON[catKey].label[idioma]}
+            </button>
+          ))}
+        </div>
+
+        {categoriaActiva !== 'ALL' && (
+          <div className="mt-4 p-3 bg-slate-100 rounded-xl flex flex-wrap items-center gap-2">
+            <Layers className="w-4 h-4 text-slate-500 ml-1" />
+            <button
+              onClick={() => setSubcategoriaActiva('ALL')}
+              className={`px-3 py-1 rounded-lg text-xs transition ${
+                subcategoriaActiva === 'ALL'
+                  ? 'bg-amber-500 text-[#0B192C] font-bold'
+                  : 'bg-white text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              Todas
+            </button>
+            {CATEGORIAS_AMAZON[categoriaActiva as Libro['categoriaPrincipal']].subcategorias.map(
+              (sub) => (
+                <button
+                  key={sub}
+                  onClick={() => setSubcategoriaActiva(sub)}
+                  className={`px-3 py-1 rounded-lg text-xs transition ${
+                    subcategoriaActiva === sub
+                      ? 'bg-amber-500 text-[#0B192C] font-bold'
+                      : 'bg-white text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {sub}
+                </button>
+              )
+            )}
+          </div>
+        )}
+
+        <div className="mt-10">
+          <h2 className="text-2xl font-bold text-slate-900 mb-6">{t.featuredTitle}</h2>
+
+          {librosFiltrados.length === 0 ? (
+            <div className="text-center py-16 bg-white rounded-2xl border border-slate-200 text-slate-500">
+              {t.noResults}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {librosFiltrados.map((libro) => (
+                <div
+                  key={libro.id}
+                  className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col"
+                >
+                  {libro.portadaUrl ? (
+                    <div className="h-52 relative bg-slate-900">
+                      <img
+                        src={libro.portadaUrl}
+                        alt={libro.titulo}
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-3 left-3 text-[11px] font-semibold uppercase tracking-wider bg-black/60 text-white px-2.5 py-1 rounded-md">
+                        {libro.subcategoria}
+                      </span>
+                      <span className="absolute top-3 right-3 text-xs font-medium bg-black/60 text-white px-2.5 py-1 rounded-md">
+                        {libro.idiomaLibro}
+                      </span>
+                    </div>
+                  ) : (
+                    <div
+                      className={`h-52 bg-gradient-to-br ${libro.portadaColor} p-6 text-white flex flex-col justify-between`}
+                    >
+                      <div className="flex justify-between items-start gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-2.5 py-1 rounded-md">
+                          {libro.subcategoria}
+                        </span>
+                        <span className="text-xs font-medium bg-black/30 px-2.5 py-1 rounded-md">
+                          {libro.idiomaLibro}
+                        </span>
+                      </div>
+
+                      <div>
+                        <h3 className="text-lg font-bold leading-snug line-clamp-2">
+                          {libro.titulo}
+                        </h3>
+                        <p className="text-xs text-slate-300 mt-1">{libro.autor}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      {libro.portadaUrl && (
+                        <div className="mb-2">
+                          <h3 className="text-base font-bold text-slate-900 line-clamp-1">
+                            {libro.titulo}
+                          </h3>
+                          <p className="text-xs text-slate-500">{libro.autor}</p>
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-1.5 text-sm mb-2">
+                        <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                        <span className="font-bold text-slate-800">{libro.calificacion}</span>
+                        <span className="text-slate-400 text-xs">
+                          ({libro.resenas} {t.reviews})
+                        </span>
+                      </div>
+
+                      <p className="text-sm text-slate-600 line-clamp-3">
+                        {libro.sinopsis[idioma]}
+                      </p>
+                    </div>
+
+                    <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+                      <div>
+                        <span className="text-xl font-extrabold text-[#0B192C]">
+                          ${libro.precioUSD.toFixed(2)}
+                        </span>
+                        <span className="text-xs text-slate-400 ml-1">USD</span>
+                      </div>
+
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => setLibroSeleccionado(libro)}
+                          className="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
+                        >
+                          {t.previewBtn}
+                        </button>
+                        <button
+                          onClick={() => setLibroSeleccionado(libro)}
+                          className="px-3.5 py-2 text-xs font-semibold text-white bg-[#0B192C] hover:bg-slate-800 rounded-lg transition"
+                        >
+                          {t.buyBtn}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <section className="mt-16 bg-[#0B192C] rounded-3xl p-8 sm:p-12 text-white flex flex-col lg:flex-row items-center justify-between gap-8">
+          <div className="max-w-2xl">
+            <h3 className="text-2xl sm:text-3xl font-bold">{t.royaltyBanner}</h3>
+            <p className="text-slate-300 mt-3 text-base">{t.royaltyDesc}</p>
+            <div className="mt-5 flex flex-wrap gap-4 text-sm text-amber-300">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" /> ISBN Gratuito
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" /> EPUB / PDF / DOCX
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" /> Distribución Mundial
+              </span>
+            </div>
+          </div>
+
+          <a
+            href="/publicar"
+            className="shrink-0 inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-[#0B192C] font-bold px-8 py-4 rounded-xl text-base transition"
+          >
+            <Feather className="w-5 h-5" />
+            {t.ctaPublish}
+          </a>
+        </section>
       </main>
+           {libroSeleccionado && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 sm:p-8 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+            <button
+              onClick={() => setLibroSeleccionado(null)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-700"
+            >
+              <X className="w-6 h-6" />
+            </button>
+
+            <span className="text-xs font-bold uppercase tracking-wider text-amber-600">
+              {libroSeleccionado.categoriaPrincipal} • {libroSeleccionado.subcategoria}
+            </span>
+
+            <h3 className="text-2xl font-extrabold text-slate-900 mt-1">
+              {libroSeleccionado.titulo}
+            </h3>
+            <p className="text-sm text-slate-500 mt-1">
+              Por <strong className="text-slate-700">{libroSeleccionado.autor}</strong> •{' '}
+              {libroSeleccionado.idiomaLibro}
+            </p>
+
+            <div className="mt-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
+              <p className="text-xs font-bold text-slate-400 uppercase mb-1">
+                {t.modalSample}
+              </p>
+              <p className="text-sm text-slate-700 leading-relaxed">
+                {libroSeleccionado.sinopsis[idioma]}
+              </p>
+            </div>
+
+            <div className="mt-4">
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                {t.emailLabel}
+              </label>
+              <input
+                type="email"
+                value={compradorEmail}
+                onChange={(e) => setCompradorEmail(e.target.value)}
+                placeholder={t.emailPh}
+                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#0B192C] focus:outline-none text-sm"
+              />
+            </div>
+
+            {/* Datos directos Yape / Plin */}
+            <div className="mt-4 p-4 bg-purple-50 border border-purple-200 rounded-xl">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold uppercase text-purple-900">
+                  Pago directo Perú (Yape / Plin)
+                </span>
+                <span className="text-sm font-extrabold text-purple-900">
+                  S/ {(libroSeleccionado.precioUSD * 3.75).toFixed(2)} PEN
+                </span>
+              </div>
+              <p className="text-xs text-purple-800 mt-1.5">
+                Número Yape / Plin: <strong className="text-sm">+51 904 017 098</strong>
+              </p>
+                            <a
+                href={`https://wa.me/51904017098?text=${encodeURIComponent(
+                  `Hola, acabo de pagar S/ ${(libroSeleccionado.precioUSD * 3.75).toFixed(2)} por Yape/Plin por el libro "${libroSeleccionado.titulo}". Mi correo es: ${compradorEmail || ''}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 underline"
+              >
+                Enviar constancia de pago por WhatsApp →
+              </a>
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500">Total Internacional:</span>
+              <span className="text-2xl font-extrabold text-[#0B192C]">
+                ${libroSeleccionado.precioUSD.toFixed(2)} USD
+              </span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                onClick={() => iniciarCompra('stripe')}
+                disabled={procesandoPago !== null}
+                className="bg-[#0B192C] hover:bg-slate-800 disabled:opacity-60 text-white font-semibold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 text-xs sm:text-sm"
+              >
+                {procesandoPago === 'stripe' ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <CreditCard className="w-4 h-4" />
+                )}
+                {t.payGlobalBtn}
+              </button>
+
+              <button
+                onClick={() => iniciarCompra('mercadopago')}
+                disabled={procesandoPago !== null}
+                className="bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#0B192C] font-bold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 text-xs sm:text-sm"
+              >
+                {procesandoPago === 'mercadopago' ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Smartphone className="w-4 h-4" />
+                )}
+                Confirmar Pago Yape / Plin
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

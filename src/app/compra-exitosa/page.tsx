@@ -1,0 +1,173 @@
+'use client';
+
+import React, { useEffect, useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { CheckCircle2, Download, BookOpen, ArrowLeft, Loader2, Clock } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+
+function ContenidoCompraExitosa() {
+  const searchParams = useSearchParams();
+  const ventaId = searchParams.get('venta_id');
+  const [libroTitulo, setLibroTitulo] = useState<string>('');
+  const [estadoPago, setEstadoPago] = useState<string>('pendiente');
+  const [descargaUrl, setDescargaUrl] = useState<string | null>(null);
+  const [cargando, setCargando] = useState(true);
+
+  useEffect(() => {
+    async function verificarYPrepararDescarga() {
+      if (!ventaId) {
+        setCargando(false);
+        return;
+      }
+
+      // Consultar la venta SIN auto-aprobarla
+      const { data: venta } = await supabase
+        .from('ventas')
+        .select('libro_id, libro_titulo, estado')
+        .eq('id', ventaId)
+        .single();
+
+      if (venta) {
+        setLibroTitulo(venta.libro_titulo);
+        setEstadoPago(venta.estado);
+
+        // Solo generar enlace de descarga si el administrador ya aprobó el pago
+        if (venta.estado === 'pagado' && venta.libro_id) {
+          const { data: libro } = await supabase
+            .from('libros')
+            .select('manuscrito_url')
+            .eq('id', venta.libro_id)
+            .single();
+
+          if (libro?.manuscrito_url) {
+            const { data: signed } = await supabase.storage
+              .from('manuscritos')
+              .createSignedUrl(libro.manuscrito_url, 3600);
+
+            if (signed?.signedUrl) {
+              setDescargaUrl(signed.signedUrl);
+            }
+          }
+        }
+      }
+      setCargando(false);
+    }
+
+    verificarYPrepararDescarga();
+  }, [ventaId]);
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
+      <div className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 max-w-lg w-full text-center shadow-lg">
+        <div className="flex items-center justify-center gap-2 mb-6">
+          <div className="bg-amber-500 text-[#0B192C] p-1.5 rounded-lg">
+            <BookOpen className="w-5 h-5" />
+          </div>
+          <span className="text-lg font-bold text-[#0B192C]">
+            Vellum<span className="text-amber-500">Hub</span>
+          </span>
+        </div>
+
+        {cargando ? (
+          <div className="py-10 flex flex-col items-center gap-3 text-slate-500">
+            <Loader2 className="w-8 h-8 animate-spin text-[#0B192C]" />
+            <p className="text-sm">Verificando estado de tu orden...</p>
+          </div>
+        ) : estadoPago !== 'pagado' ? (
+          <>
+            <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Clock className="w-9 h-9" />
+            </div>
+
+            <h1 className="text-2xl font-extrabold text-slate-900">
+              Pago en verificación
+            </h1>
+            <p className="text-slate-600 text-sm mt-2">
+              Hemos registrado tu orden. Si ya realizaste tu transferencia por{' '}
+              <strong>Yape o Plin al +51 904 017 098</strong>, el administrador la validará en
+              breve.
+            </p>
+
+            {libroTitulo && (
+              <div className="mt-5 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <p className="text-xs text-slate-400 uppercase font-bold">Obra solicitada</p>
+                <p className="text-base font-bold text-[#0B192C] mt-0.5">{libroTitulo}</p>
+              </div>
+            )}
+
+            <div className="mt-6 space-y-3">
+              <button
+                onClick={() => window.location.reload()}
+                className="w-full bg-[#0B192C] hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl transition text-sm"
+              >
+                Ya pagué • Actualizar estado
+              </button>
+
+              <Link
+                href="/"
+                className="w-full inline-flex items-center justify-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#0B192C] py-2"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Volver al catálogo global
+              </Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 className="w-9 h-9" />
+            </div>
+
+            <h1 className="text-2xl font-extrabold text-slate-900">
+              ¡Pago aprobado con éxito!
+            </h1>
+            <p className="text-slate-600 text-sm mt-2">
+              Tu descarga ya está habilitada. Gracias por leer en VellumHub.
+            </p>
+
+            {libroTitulo && (
+              <div className="mt-5 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <p className="text-xs text-slate-400 uppercase font-bold">Obra adquirida</p>
+                <p className="text-base font-bold text-[#0B192C] mt-0.5">{libroTitulo}</p>
+              </div>
+            )}
+
+            <div className="mt-6 space-y-3">
+              {descargaUrl ? (
+                <a
+                  href={descargaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full bg-amber-500 hover:bg-amber-400 text-[#0B192C] font-extrabold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm"
+                >
+                  <Download className="w-5 h-5" />
+                  Descargar eBook Ahora (PDF / EPUB)
+                </a>
+              ) : (
+                <p className="text-xs text-slate-500 bg-amber-50 border border-amber-200 p-3 rounded-xl">
+                  Este título de demostración no tiene un archivo adjunto en Storage. Prueba comprando un libro subido desde <strong>/publicar</strong> con su PDF adjunto.
+                </p>
+              )}
+
+              <Link
+                href="/"
+                className="w-full inline-flex items-center justify-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#0B192C] py-2"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Volver al catálogo global
+              </Link>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function CompraExitosaPage() {
+  return (
+    <Suspense fallback={<div className="p-10 text-center">Cargando...</div>}>
+      <ContenidoCompraExitosa />
+    </Suspense>
+  );
+}

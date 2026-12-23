@@ -1,0 +1,556 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import {
+  BookOpen,
+  Upload,
+  Image as ImageIcon,
+  FileText,
+  DollarSign,
+  CheckCircle2,
+  ArrowLeft,
+  Globe,
+  Sparkles,
+  Loader2,
+} from 'lucide-react';
+import { CATEGORIAS_AMAZON, Idioma, Libro } from '@/data/libros';
+import { subirLibroASupabase } from '@/lib/supabase';
+
+const TEXTOS_PUBLICAR: Record<
+  Idioma,
+  {
+    back: string;
+    title: string;
+    subtitle: string;
+    step1: string;
+    bookTitle: string;
+    bookTitlePh: string;
+    authorName: string;
+    authorNamePh: string;
+    bookLang: string;
+    category: string;
+    subcategory: string;
+    synopsis: string;
+    synopsisPh: string;
+    step2: string;
+    uploadCover: string;
+    coverHint: string;
+    uploadManuscript: string;
+    manuscriptHint: string;
+    step3: string;
+    priceLabel: string;
+    royaltyCalc: string;
+    publishBtn: string;
+    publishingBtn: string;
+    previewLabel: string;
+    successTitle: string;
+    successMsg: string;
+    publishAnother: string;
+  }
+> = {
+  es: {
+    back: 'Volver al catálogo',
+    title: 'Estudio de Autopublicación Global',
+    subtitle: 'Publica tu obra en minutos y conserva el 80% de regalías en cada venta mundial.',
+    step1: '1. Detalles y Categorización',
+    bookTitle: 'Título del libro',
+    bookTitlePh: 'Ej. Estrategia Industrial y Excelencia Operacional',
+    authorName: 'Nombre del autor o seudónimo',
+    authorNamePh: 'Ej. Manuel A. Ruiz',
+    bookLang: 'Idioma de la obra',
+    category: 'Categoría principal',
+    subcategory: 'Subcategoría',
+    synopsis: 'Sinopsis / Descripción comercial',
+    synopsisPh: 'Describe de qué trata tu libro para atraer a lectores globales...',
+    step2: '2. Portada y Manuscrito',
+    uploadCover: 'Subir imagen de portada',
+    coverHint: 'JPG o PNG (Recomendado: 1600 x 2560 px)',
+    uploadManuscript: 'Subir archivo del libro',
+    manuscriptHint: 'Formatos aceptados: PDF, EPUB o DOCX (Máx. 50 MB)',
+    step3: '3. Precio y Regalías (80%)',
+    priceLabel: 'Precio de venta (USD)',
+    royaltyCalc: 'Tu ganancia neta por cada venta (80%):',
+    publishBtn: 'Publicar Libro Ahora',
+    publishingBtn: 'Subiendo obra a VellumHub...',
+    previewLabel: 'Vista previa en tienda',
+    successTitle: '¡Tu libro ya está publicado en la nube!',
+    successMsg: 'Tu obra se guardó en la base de datos y ya está disponible en el catálogo global.',
+    publishAnother: 'Publicar otro libro',
+  },
+  en: {
+    back: 'Back to catalog',
+    title: 'Global Self-Publishing Studio',
+    subtitle: 'Publish your work in minutes and keep 80% royalties on every global sale.',
+    step1: '1. Details & Categorization',
+    bookTitle: 'Book Title',
+    bookTitlePh: 'e.g. Industrial Strategy & Operational Excellence',
+    authorName: 'Author Name or Pen Name',
+    authorNamePh: 'e.g. Manuel A. Ruiz',
+    bookLang: 'Book Language',
+    category: 'Main Category',
+    subcategory: 'Subcategory',
+    synopsis: 'Synopsis / Book Description',
+    synopsisPh: 'Describe what your book is about to attract global readers...',
+    step2: '2. Cover & Manuscript',
+    uploadCover: 'Upload Cover Image',
+    coverHint: 'JPG or PNG (Recommended: 1600 x 2560 px)',
+    uploadManuscript: 'Upload Book File',
+    manuscriptHint: 'Accepted formats: PDF, EPUB, or DOCX (Max 50 MB)',
+    step3: '3. Pricing & Royalties (80%)',
+    priceLabel: 'List Price (USD)',
+    royaltyCalc: 'Your net earnings per sale (80%):',
+    publishBtn: 'Publish Book Now',
+    publishingBtn: 'Uploading to VellumHub...',
+    previewLabel: 'Storefront Live Preview',
+    successTitle: 'Your book is now live!',
+    successMsg: 'Your work has been saved and is now available in the global catalog.',
+    publishAnother: 'Publish another book',
+  },
+  pt: {
+    back: 'Voltar ao catálogo',
+    title: 'Estúdio de Autopublicação Global',
+    subtitle: 'Publique sua obra em minutos e fique com 80% de royalties em cada venda mundial.',
+    step1: '1. Detalhes e Categorização',
+    bookTitle: 'Título do livro',
+    bookTitlePh: 'Ex. Estratégia Industrial e Excelência Operacional',
+    authorName: 'Nome do autor ou pseudônimo',
+    authorNamePh: 'Ex. Manuel A. Ruiz',
+    bookLang: 'Idioma da obra',
+    category: 'Categoria principal',
+    subcategory: 'Subcategoria',
+    synopsis: 'Sinopse / Descrição comercial',
+    synopsisPh: 'Descreva sobre o que é o seu livro para atrair leitores globais...',
+    step2: '2. Capa e Manuscrito',
+    uploadCover: 'Enviar imagem da capa',
+    coverHint: 'JPG ou PNG (Recomendado: 1600 x 2560 px)',
+    uploadManuscript: 'Enviar arquivo do livro',
+    manuscriptHint: 'Formatos aceitos: PDF, EPUB ou DOCX (Máx. 50 MB)',
+    step3: '3. Preço e Royalties (80%)',
+    priceLabel: 'Preço de venda (USD)',
+    royaltyCalc: 'Seu ganho líquido por venda (80%):',
+    publishBtn: 'Publicar Livro Agora',
+    publishingBtn: 'Enviando obra para o VellumHub...',
+    previewLabel: 'Prévia na loja',
+    successTitle: 'Seu livro já está publicado!',
+    successMsg: 'Sua obra foi salva no banco de dados e já está no catálogo global.',
+    publishAnother: 'Publicar outro livro',
+  },
+};
+export default function PublicarLibroPage() {
+  const [idioma, setIdioma] = useState<Idioma>('es');
+  const [titulo, setTitulo] = useState('');
+  const [autor, setAutor] = useState('');
+  const [idiomaObra, setIdiomaObra] = useState<'Español' | 'Inglés' | 'Portugués'>('Español');
+  const [categoria, setCategoria] = useState<Libro['categoriaPrincipal']>('Técnicos y Académicos');
+  const [subcategoria, setSubcategoria] = useState<string>(
+    CATEGORIAS_AMAZON['Técnicos y Académicos'].subcategorias[0]
+  );
+  const [sinopsis, setSinopsis] = useState('');
+  const [precioUSD, setPrecioUSD] = useState<string>('14.99');
+  const [portadaFile, setPortadaFile] = useState<File | null>(null);
+  const [portadaPreview, setPortadaPreview] = useState<string | null>(null);
+  const [manuscritoFile, setManuscritoFile] = useState<File | null>(null);
+  const [archivoNombre, setArchivoNombre] = useState<string | null>(null);
+  const [cargando, setCargando] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [publicado, setPublicado] = useState(false);
+
+  const t = TEXTOS_PUBLICAR[idioma];
+
+  const handleCategoriaChange = (nuevaCat: Libro['categoriaPrincipal']) => {
+    setCategoria(nuevaCat);
+    setSubcategoria(CATEGORIAS_AMAZON[nuevaCat].subcategorias[0]);
+  };
+
+  const handlePortadaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setPortadaFile(file);
+      setPortadaPreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleArchivoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setManuscritoFile(file);
+      setArchivoNombre(file.name);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCargando(true);
+    setErrorMsg(null);
+
+    try {
+      await subirLibroASupabase({
+        titulo,
+        autor,
+        categoria,
+        subcategoria,
+        idiomaObra,
+        sinopsis,
+        precioUSD: parseFloat(precioUSD) || 0,
+        portadaFile,
+        manuscritoFile,
+      });
+      setPublicado(true);
+    } catch (err: unknown) {
+      const mensaje = err instanceof Error ? err.message : 'Error al subir el libro a Supabase';
+      setErrorMsg(mensaje);
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const gananciaNeta = ((parseFloat(precioUSD) || 0) * 0.8).toFixed(2);
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
+      <header className="sticky top-0 z-40 bg-[#0B192C] text-white border-b border-slate-800 shadow-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-sm text-slate-300 hover:text-amber-400 transition"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              {t.back}
+            </Link>
+            <div className="h-5 w-px bg-slate-700" />
+            <div className="flex items-center gap-2">
+              <div className="bg-amber-500 text-[#0B192C] p-1 rounded-md">
+                <BookOpen className="w-5 h-5" />
+              </div>
+              <span className="text-lg font-bold">
+                Vellum<span className="text-amber-400">Hub</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center bg-slate-800/80 rounded-lg p-1 border border-slate-700">
+            <Globe className="w-4 h-4 text-slate-400 ml-2 mr-1" />
+            {(['es', 'en', 'pt'] as Idioma[]).map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                onClick={() => setIdioma(lang)}
+                className={`px-2.5 py-1 text-xs font-semibold rounded-md uppercase transition ${
+                  idioma === lang
+                    ? 'bg-amber-500 text-[#0B192C]'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {lang}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="mb-8">
+          <h1 className="text-3xl font-extrabold text-[#0B192C]">{t.title}</h1>
+          <p className="text-slate-600 mt-1">{t.subtitle}</p>
+        </div>
+
+        {publicado ? (
+          <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center max-w-2xl mx-auto shadow-sm">
+            <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 className="w-9 h-9" />
+            </div>
+            <h2 className="text-2xl font-bold text-slate-900">{t.successTitle}</h2>
+            <p className="text-slate-600 mt-2">{t.successMsg}</p>
+            <div className="mt-6 p-4 bg-slate-50 rounded-xl border border-slate-200 text-sm text-left space-y-1">
+              <p><strong>Título:</strong> {titulo}</p>
+              <p><strong>Autor:</strong> {autor}</p>
+              <p><strong>Categoría:</strong> {categoria} / {subcategoria}</p>
+              <p><strong>Precio:</strong> ${parseFloat(precioUSD || '0').toFixed(2)} USD</p>
+            </div>
+            <div className="mt-8 flex justify-center gap-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setPublicado(false);
+                  setTitulo('');
+                  setSinopsis('');
+                  setPortadaFile(null);
+                  setPortadaPreview(null);
+                  setManuscritoFile(null);
+                  setArchivoNombre(null);
+                }}
+                className="px-5 py-2.5 rounded-xl border border-slate-300 font-semibold text-sm hover:bg-slate-100 transition"
+              >
+                {t.publishAnother}
+              </button>
+              <Link
+                href="/"
+                className="px-5 py-2.5 rounded-xl bg-[#0B192C] text-white font-semibold text-sm hover:bg-slate-800 transition"
+              >
+                {t.back}
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+            <form onSubmit={handleSubmit} className="lg:col-span-2 space-y-6">
+              {errorMsg && (
+                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
+                  <strong>Error:</strong> {errorMsg}
+                </div>
+              )}
+
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h2 className="text-lg font-bold text-[#0B192C]">{t.step1}</h2>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    {t.bookTitle} *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={titulo}
+                    onChange={(e) => setTitulo(e.target.value)}
+                    placeholder={t.bookTitlePh}
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#0B192C] focus:outline-none text-sm"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">
+                      {t.authorName} *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={autor}
+                      onChange={(e) => setAutor(e.target.value)}
+                      placeholder={t.authorNamePh}
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#0B192C] focus:outline-none text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">
+                      {t.bookLang}
+                    </label>
+                    <select
+                      value={idiomaObra}
+                      onChange={(e) =>
+                        setIdiomaObra(e.target.value as 'Español' | 'Inglés' | 'Portugués')
+                      }
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-[#0B192C] focus:outline-none"
+                    >
+                      <option value="Español">Español</option>
+                      <option value="Inglés">English</option>
+                      <option value="Portugués">Português</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">
+                      {t.category}
+                    </label>
+                    <select
+                      value={categoria}
+                      onChange={(e) =>
+                        handleCategoriaChange(e.target.value as Libro['categoriaPrincipal'])
+                      }
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-[#0B192C] focus:outline-none"
+                    >
+                      {(Object.keys(CATEGORIAS_AMAZON) as Libro['categoriaPrincipal'][]).map(
+                        (catKey) => (
+                          <option key={catKey} value={catKey}>
+                            {CATEGORIAS_AMAZON[catKey].label[idioma]}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">
+                      {t.subcategory}
+                    </label>
+                    <select
+                      value={subcategoria}
+                      onChange={(e) => setSubcategoria(e.target.value)}
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-[#0B192C] focus:outline-none"
+                    >
+                      {CATEGORIAS_AMAZON[categoria].subcategorias.map((sub) => (
+                        <option key={sub} value={sub}>
+                          {sub}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    {t.synopsis} *
+                  </label>
+                  <textarea
+                    rows={4}
+                    required
+                    value={sinopsis}
+                    onChange={(e) => setSinopsis(e.target.value)}
+                    placeholder={t.synopsisPh}
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#0B192C] focus:outline-none text-sm"
+                  />
+                </div>
+              </div>
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h2 className="text-lg font-bold text-[#0B192C]">{t.step2}</h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <label className="border-2 border-dashed border-slate-300 hover:border-amber-500 rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition bg-slate-50/50">
+                    <ImageIcon className="w-8 h-8 text-[#0B192C] mb-2" />
+                    <span className="text-sm font-bold text-slate-800">{t.uploadCover}</span>
+                    <span className="text-xs text-slate-500 mt-1">{t.coverHint}</span>
+                    <input
+                      type="file"
+                      accept="image/png, image/jpeg, image/webp"
+                      onChange={handlePortadaChange}
+                      className="hidden"
+                    />
+                  </label>
+
+                  <label className="border-2 border-dashed border-slate-300 hover:border-amber-500 rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition bg-slate-50/50">
+                    <FileText className="w-8 h-8 text-[#0B192C] mb-2" />
+                    <span className="text-sm font-bold text-slate-800">
+                      {archivoNombre || t.uploadManuscript}
+                    </span>
+                    <span className="text-xs text-slate-500 mt-1">{t.manuscriptHint}</span>
+                    <input
+                      type="file"
+                      accept=".pdf,.epub,.docx"
+                      onChange={handleArchivoChange}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h2 className="text-lg font-bold text-[#0B192C]">{t.step3}</h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1">
+                      {t.priceLabel}
+                    </label>
+                    <div className="relative">
+                      <DollarSign className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        required
+                        value={precioUSD}
+                        onChange={(e) => setPrecioUSD(e.target.value)}
+                        className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#0B192C] focus:outline-none text-sm font-bold"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+                    <p className="text-xs font-medium text-emerald-800">{t.royaltyCalc}</p>
+                    <p className="text-2xl font-extrabold text-emerald-700 mt-0.5">
+                      ${gananciaNeta} USD
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={cargando}
+                className="w-full bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#0B192C] font-extrabold py-4 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-base"
+              >
+                {cargando ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    {t.publishingBtn}
+                  </>
+                ) : (
+                  <>
+                    <Upload className="w-5 h-5" />
+                    {t.publishBtn}
+                  </>
+                )}
+              </button>
+            </form>
+
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm sticky top-24">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                {t.previewLabel}
+              </div>
+
+              <div className="rounded-xl border border-slate-200 overflow-hidden">
+                {portadaPreview ? (
+                  <div className="h-56 relative bg-slate-900">
+                    <img
+                      src={portadaPreview}
+                      alt="Portada"
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute top-3 right-3 text-xs bg-black/60 text-white px-2.5 py-1 rounded-md">
+                      {idiomaObra}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="h-56 bg-gradient-to-br from-[#0B192C] to-blue-950 p-5 text-white flex flex-col justify-between">
+                    <div className="flex justify-between items-start gap-2">
+                      <span className="text-[10px] uppercase bg-white/15 px-2 py-1 rounded">
+                        {subcategoria}
+                      </span>
+                      <span className="text-xs bg-black/30 px-2 py-1 rounded">
+                        {idiomaObra}
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-lg leading-snug line-clamp-2">
+                        {titulo || 'Título de tu libro'}
+                      </h3>
+                      <p className="text-xs text-slate-300 mt-1">
+                        {autor || 'Nombre del Autor'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="p-4">
+                  <span className="text-[11px] font-semibold text-amber-600">
+                    {CATEGORIAS_AMAZON[categoria].label[idioma]} • {subcategoria}
+                  </span>
+                  <h4 className="font-bold text-slate-900 mt-1 line-clamp-1">
+                    {titulo || 'Título de tu libro'}
+                  </h4>
+                  <p className="text-xs text-slate-500">{autor || 'Nombre del Autor'}</p>
+                  <p className="text-xs text-slate-600 mt-2 line-clamp-3">
+                    {sinopsis || 'Aquí aparecerá la sinopsis comercial de tu obra...'}
+                  </p>
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <span className="text-lg font-extrabold text-[#0B192C]">
+                      ${(parseFloat(precioUSD) || 0).toFixed(2)} USD
+                    </span>
+                    <span className="text-[11px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded">
+                      80% Royalty
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
