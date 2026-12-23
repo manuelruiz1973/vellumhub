@@ -56,6 +56,8 @@ const TEXTOS: Record<
     emailPh: string;
     payGlobalBtn: string;
     payLocalBtn: string;
+    writersBtn: string;
+adminBtn: string;
   }
 > = {
   es: {
@@ -81,6 +83,8 @@ const TEXTOS: Record<
     emailPh: 'tu-correo@ejemplo.com',
     payGlobalBtn: 'Tarjeta Global (USD)',
     payLocalBtn: 'Yape / Plin / Mercado Pago',
+    writersBtn: 'Portal Escritores',
+adminBtn: 'Admin',
   },
   en: {
     badge: 'Global Self-Publishing Platform • 80% Royalties',
@@ -105,6 +109,8 @@ const TEXTOS: Record<
     emailPh: 'you@example.com',
     payGlobalBtn: 'Global Card (USD)',
     payLocalBtn: 'LatAm / Mercado Pago',
+    writersBtn: 'Authors Portal',
+adminBtn: 'Admin',
   },
   pt: {
     badge: 'Plataforma Global de Autopublicação • 80% de Royalties',
@@ -129,6 +135,8 @@ const TEXTOS: Record<
     emailPh: 'seu-email@exemplo.com',
     payGlobalBtn: 'Cartão Global (USD)',
     payLocalBtn: 'Mercado Pago / Local',
+    writersBtn: 'Portal Escritores',
+adminBtn: 'Admin',
   },
 };
 export default function VellumHubHome() {
@@ -296,14 +304,14 @@ const detenerAudio = () => {
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3">
             <div className="flex items-center bg-slate-800/80 rounded-lg p-1 border border-slate-700">
-              <Globe className="w-4 h-4 text-slate-400 ml-2 mr-1" />
+              <Globe className="w-4 h-4 text-slate-400 ml-1.5 mr-1 hidden sm:block" />
               {(['es', 'en', 'pt'] as Idioma[]).map((lang) => (
                 <button
                   key={lang}
                   onClick={() => setIdioma(lang)}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-md uppercase transition ${
+                  className={`px-2 py-1 text-xs font-semibold rounded-md uppercase transition ${
                     idioma === lang
                       ? 'bg-amber-500 text-[#0B192C]'
                       : 'text-slate-300 hover:text-white'
@@ -315,8 +323,22 @@ const detenerAudio = () => {
             </div>
 
             <a
+              href="/acceso"
+              className="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs sm:text-sm px-3 py-2 rounded-lg transition"
+            >
+              {t.writersBtn}
+            </a>
+
+            <a
+              href="/admin"
+              className="inline-flex items-center gap-1.5 bg-slate-800/60 hover:bg-slate-700 text-amber-300 border border-slate-700 font-semibold text-xs sm:text-sm px-3 py-2 rounded-lg transition"
+            >
+              {t.adminBtn}
+            </a>
+
+            <a
               href="/publicar"
-              className="hidden sm:inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-[#0B192C] font-semibold text-sm px-4 py-2 rounded-lg transition"
+              className="hidden md:inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-[#0B192C] font-semibold text-sm px-4 py-2 rounded-lg transition"
             >
               <Feather className="w-4 h-4" />
               {t.ctaPublish}
@@ -324,7 +346,6 @@ const detenerAudio = () => {
           </div>
         </div>
       </header>
-
       <section className="bg-gradient-to-br from-[#0B192C] via-[#102542] to-[#1B3B6F] text-white py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 bg-white/10 border border-white/15 px-4 py-1.5 rounded-full text-amber-300 text-xs sm:text-sm font-medium mb-6">
