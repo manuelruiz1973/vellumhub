@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { CheckCircle2, Download, BookOpen, ArrowLeft, Loader2, Clock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-
+ import LectorInmersivo from '@/components/LectorInmersivo';
 function ContenidoCompraExitosa() {
   const searchParams = useSearchParams();
   const ventaId = searchParams.get('venta_id');
@@ -13,7 +13,9 @@ function ContenidoCompraExitosa() {
   const [estadoPago, setEstadoPago] = useState<string>('pendiente');
   const [descargaUrl, setDescargaUrl] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
-
+  const [libroAutor] = useState<string>('Autor VellumHub');
+const [textoNarracion] = useState<string>('Bienvenido a tu lectura digital en VellumHub. Disfruta de esta obra en el Lector Inmersivo.');
+const [abrirLector, setAbrirLector] = useState(false);
   useEffect(() => {
     async function verificarYPrepararDescarga() {
       if (!ventaId) {
@@ -94,7 +96,6 @@ function ContenidoCompraExitosa() {
                 <p className="text-base font-bold text-[#0B192C] mt-0.5">{libroTitulo}</p>
               </div>
             )}
-
             <div className="mt-6 space-y-3">
               <button
                 onClick={() => window.location.reload()}
@@ -131,7 +132,28 @@ function ContenidoCompraExitosa() {
                 <p className="text-base font-bold text-[#0B192C] mt-0.5">{libroTitulo}</p>
               </div>
             )}
+ {textoNarracion && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setAbrirLector(true)}
+                  className="mt-3 w-full bg-[#0B192C] hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition"
+                >
+                  <BookOpen className="w-4 h-4 text-amber-400" />
+                  Abrir Lector Inmersivo (Modo Sepia / Noche / Letra)
+                </button>
 
+                {abrirLector && (
+                  <LectorInmersivo
+                    titulo={libroTitulo}
+                    autor={libroAutor}
+                    contenido={textoNarracion}
+                    idioma="es"
+                    onCerrar={() => setAbrirLector(false)}
+                  />
+                )}
+              </>
+            )}
             <div className="mt-6 space-y-3">
               {descargaUrl ? (
                 <a

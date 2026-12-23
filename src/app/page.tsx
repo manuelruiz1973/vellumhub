@@ -2,6 +2,7 @@
 import AsistenteIA from '@/components/AsistenteIA';
 import { Volume2, Square, Sparkles as SparklesIcon } from 'lucide-react';
 import NarradorLibro from '@/components/NarradorLibro';
+import LectorInmersivo from '@/components/LectorInmersivo';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   BookOpen,
@@ -132,7 +133,7 @@ export default function VellumHubHome() {
   const [resumenIA, setResumenIA] = useState<string | null>(null);
 const [cargandoResumen, setCargandoResumen] = useState(false);
 const [leyendoAudio, setLeyendoAudio] = useState(false);
-
+const [libroLeyendo, setLibroLeyendo] = useState<LibroConPortada | null>(null);
 const generarResumenIA = async (libro: LibroConPortada) => {
   setCargandoResumen(true);
   setResumenIA(null);
@@ -184,7 +185,6 @@ const detenerAudio = () => {
   const [libroSeleccionado, setLibroSeleccionado] = useState<LibroConPortada | null>(null);
   const [compradorEmail, setCompradorEmail] = useState('');
   const [procesandoPago, setProcesandoPago] = useState<'stripe' | 'mercadopago' | null>(null);
-
   const t = TEXTOS[idioma];
 
   useEffect(() => {
@@ -569,8 +569,8 @@ const detenerAudio = () => {
           </a>
         </section>
       </main>
-           {libroSeleccionado && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      {libroSeleccionado && (
+                  <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-xl w-full p-6 sm:p-8 shadow-2xl relative max-h-[92vh] overflow-y-auto">
             <button
               onClick={() => setLibroSeleccionado(null)}
@@ -620,7 +620,14 @@ const detenerAudio = () => {
              {cargandoResumen ? 'Resumiendo con IA...' : 'Generar Resumen Ejecutivo IA'}
            </button>
          </div>
-
+                        <button
+              type="button"
+              onClick={() => setLibroLeyendo(libroSeleccionado)}
+              className="mt-3 w-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-[#0B192C] font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition"
+            >
+              <BookOpen className="w-4 h-4 text-amber-600" />
+              Abrir Lector Inmersivo (Modo Sepia / Noche / Letra)
+            </button>
             {resumenIA && (
               <div className="mt-3 p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl text-xs text-slate-800 whitespace-pre-line leading-relaxed">
                 <p className="font-extrabold text-amber-900 mb-1">Resumen IA:</p>
@@ -702,7 +709,15 @@ const detenerAudio = () => {
           </div>
         </div>
       )}
-
+      {libroLeyendo && (
+        <LectorInmersivo
+          titulo={libroLeyendo.titulo}
+          autor={libroLeyendo.autor}
+          contenido={libroLeyendo.sinopsis[idioma]}
+          idioma={idioma}
+          onCerrar={() => setLibroLeyendo(null)}
+        />
+      )}
       <AsistenteIA idioma={idioma} />
     </div>
   );

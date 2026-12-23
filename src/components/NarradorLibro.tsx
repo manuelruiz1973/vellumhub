@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Play, Pause, Square, Volume2, Gauge } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Play, Pause, Square, Volume2, Gauge, Mic } from 'lucide-react';
 import { Idioma } from '@/data/libros';
 
 interface NarradorLibroProps {
@@ -19,20 +19,82 @@ export default function NarradorLibro({
 }: NarradorLibroProps) {
   const [estado, setEstado] = useState<'detenido' | 'reproduciendo' | 'pausado'>('detenido');
   const [velocidad, setVelocidad] = useState<number>(1);
+  const [voces, setVoces] = useState<SpeechSynthesisVoice[]>([]);
+  const [vozSeleccionada, setVozSeleccionada] = useState<string>('');
+  const [fraseActual, setFraseActual] = useState<string>('');
+  const indiceRef = useRef<number>(0);
+  const activoRef = useRef<boolean>(false);
 
+  // Cargar voces disponibles del sistema según el idioma
   useEffect(() => {
-    return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+
+    const cargarVoces = () => {
+      const todas = window.speechSynthesis.getVoices();
+      const prefijo = idioma === 'en' ? 'en' : idioma === 'pt' ? 'pt' : 'es';
+      const filtradas = todas.filter((v) => v.lang.toLowerCase().startsWith(prefijo));
+      const listaFinal = filtradas.length > 0 ? filtradas : todas;
+      setVoces(listaFinal);
+      if (listaFinal.length > 0 && !vozSeleccionada) {
+        const natural = listaFinal.find((v) => v.name.includes('Natural') || v.name.includes('Google'));
+        setVozSeleccionada((natural || listaFinal[0]).name);
       }
     };
-  }, [titulo]);
 
-  const iniciarNarracion = () => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      alert('Tu navegador no soporta narración de voz.');
+    cargarVoces();
+    window.speechSynthesis.onvoiceschanged = cargarVoces;
+
+    return () => {
+      activoRef.current = false;
+      window.speechSynthesis.cancel();
+    };
+  }, [idioma, titulo]);
+
+  // Dividir texto en oraciones para lectura fluida sin límites de tiempo
+  const obtenerOraciones = () => {
+    const completo = `${titulo}, por ${autor}. ${texto}`;
+    return completo
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+  };
+
+  const leerSiguienteOracion = (oraciones: string[], idx: number) => {
+    if (!activoRef.current || idx >= oraciones.length) {
+      activoRef.current = false;
+      setEstado('detenido');
+      setFraseActual('');
+      indiceRef.current = 0;
       return;
     }
+
+    indiceRef.current = idx;
+    const oracion = oraciones[idx];
+    setFraseActual(oracion);
+
+    const utterance = new SpeechSynthesisUtterance(oracion);
+    const vozObj = voces.find((v) => v.name === vozSeleccionada);
+    if (vozObj) utterance.voice = vozObj;
+
+    utterance.lang = idioma === 'en' ? 'en-US' : idioma === 'pt' ? 'pt-BR' : 'es-ES';
+    utterance.rate = velocidad;
+
+    utterance.onend = () => {
+      if (activoRef.current) {
+        leerSiguienteOracion(oraciones, idx + 1);
+      }
+    };
+
+    utterance.onerror = () => {
+      activoRef.current = false;
+      setEstado('detenido');
+    };
+
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const iniciarNarracion = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
 
     if (estado === 'pausado') {
       window.speechSynthesis.resume();
@@ -41,18 +103,10 @@ export default function NarradorLibro({
     }
 
     window.speechSynthesis.cancel();
-    const contenidoCompleto = `${titulo}, escrito por ${autor}. ${texto}`;
-    const utterance = new SpeechSynthesisUtterance(contenidoCompleto);
-
-    utterance.lang =
-      idioma === 'en' ? 'en-US' : idioma === 'pt' ? 'pt-BR' : 'es-ES';
-    utterance.rate = velocidad;
-
-    utterance.onend = () => setEstado('detenido');
-    utterance.onerror = () => setEstado('detenido');
-
+    activoRef.current = true;
     setEstado('reproduciendo');
-    window.speechSynthesis.speak(utterance);
+    const oraciones = obtenerOraciones();
+    leerSiguienteOracion(oraciones, indiceRef.current);
   };
 
   const pausarNarracion = () => {
@@ -63,22 +117,17 @@ export default function NarradorLibro({
   };
 
   const detenerNarracion = () => {
+    activoRef.current = false;
+    indiceRef.current = 0;
+    setFraseActual('');
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
-      setEstado('detenido');
     }
+    setEstado('detenido');
   };
-
-  const cambiarVelocidad = (nuevaVel: number) => {
-    setVelocidad(nuevaVel);
-    if (estado !== 'detenido') {
-      detenerNarracion();
-    }
-  };
-
   return (
-    <div className="bg-slate-900 text-white rounded-2xl p-4 border border-slate-700 shadow-inner">
-      <div className="flex items-center justify-between gap-2 mb-3">
+    <div className="bg-slate-900 text-white rounded-2xl p-4 border border-slate-700 shadow-inner space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <div
             className={`p-2 rounded-xl ${
@@ -90,21 +139,23 @@ export default function NarradorLibro({
             <Volume2 className="w-4 h-4" />
           </div>
           <div>
-            <p className="text-xs font-bold text-amber-400 uppercase tracking-wider">
-              Audiolibro IA • Narrador Neural
+            <p className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">
+              Estudio de Voz IA • Lectura Continua
             </p>
             <p className="text-xs text-slate-300 line-clamp-1">{titulo}</p>
           </div>
         </div>
 
-        {/* Selector de velocidad */}
         <div className="flex items-center gap-1 bg-slate-800 px-2 py-1 rounded-lg border border-slate-700">
           <Gauge className="w-3.5 h-3.5 text-slate-400" />
-          {[0.8, 1, 1.25, 1.5].map((vel) => (
+          {[0.85, 1, 1.25, 1.5].map((vel) => (
             <button
               key={vel}
               type="button"
-              onClick={() => cambiarVelocidad(vel)}
+              onClick={() => {
+                setVelocidad(vel);
+                if (estado !== 'detenido') detenerNarracion();
+              }}
               className={`text-[10px] font-bold px-1.5 py-0.5 rounded transition ${
                 velocidad === vel
                   ? 'bg-amber-500 text-[#0B192C]'
@@ -117,7 +168,34 @@ export default function NarradorLibro({
         </div>
       </div>
 
-      {/* Botones de Control */}
+      {/* Selector de Voz */}
+      {voces.length > 0 && (
+        <div className="flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700">
+          <Mic className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+          <select
+            value={vozSeleccionada}
+            onChange={(e) => {
+              setVozSeleccionada(e.target.value);
+              if (estado !== 'detenido') detenerNarracion();
+            }}
+            className="w-full bg-transparent text-xs text-slate-200 focus:outline-none truncate"
+          >
+            {voces.map((v) => (
+              <option key={v.name} value={v.name} className="bg-slate-900 text-white">
+                {v.name} ({v.lang})
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {/* Subtítulo en vivo de lo que está leyendo la IA */}
+      {fraseActual && (
+        <div className="bg-slate-800/60 border border-slate-700/80 rounded-xl p-2.5 text-xs text-amber-200 italic leading-relaxed">
+          “{fraseActual}”
+        </div>
+      )}
+
       <div className="flex items-center gap-2">
         {estado !== 'reproduciendo' ? (
           <button

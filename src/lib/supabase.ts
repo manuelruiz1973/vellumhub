@@ -12,6 +12,7 @@ export async function subirLibroASupabase({
   subcategoria,
   idiomaObra,
   sinopsis,
+  capituloMuestra,
   precioUSD,
   portadaFile,
   manuscritoFile,
@@ -22,6 +23,7 @@ export async function subirLibroASupabase({
   subcategoria: string;
   idiomaObra: string;
   sinopsis: string;
+  capituloMuestra?: string;
   precioUSD: number;
   portadaFile: File | null;
   manuscritoFile: File | null;
@@ -49,6 +51,10 @@ export async function subirLibroASupabase({
       .from('manuscritos')
       .upload(fileName, manuscritoFile);
 
+    if (fileErr) throw fileErr;
+    manuscritoUrl = fileName;
+  }
+
   const { data: authData } = await supabase.auth.getUser();
   const user = authData?.user;
 
@@ -62,6 +68,7 @@ export async function subirLibroASupabase({
         subcategoria,
         idioma_libro: idiomaObra,
         sinopsis,
+        capitulo_muestra: capituloMuestra || null,
         precio_usd: precioUSD,
         portada_url: portadaUrl,
         manuscrito_url: manuscritoUrl,
@@ -73,5 +80,4 @@ export async function subirLibroASupabase({
 
   if (error) throw error;
   return data;
-}
 }
