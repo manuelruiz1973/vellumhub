@@ -4,6 +4,7 @@ import { Volume2, Square, Sparkles as SparklesIcon } from 'lucide-react';
 import NarradorLibro from '@/components/NarradorLibro';
 import LectorInmersivo from '@/components/LectorInmersivo';
 import ChatConLibro from '@/components/ChatConLibro';
+import ResenasLibro from '@/components/ResenasLibro';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   BookOpen,
