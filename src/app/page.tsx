@@ -1,6 +1,7 @@
 'use client';
 import AsistenteIA from '@/components/AsistenteIA';
 import { Volume2, Square, Sparkles as SparklesIcon } from 'lucide-react';
+import NarradorLibro from '@/components/NarradorLibro';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   BookOpen,
@@ -598,44 +599,27 @@ const detenerAudio = () => {
                 {libroSeleccionado.sinopsis[idioma]}
               </p>
             </div>
-            {/* Botones de Narrador IA y Resumen Ejecutivo */}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {!leyendoAudio ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    leerEnVozAlta(
-                      `${libroSeleccionado.titulo}, por ${libroSeleccionado.autor}. ${
-                        resumenIA || libroSeleccionado.sinopsis[idioma]
-                      }`
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 text-xs font-bold bg-amber-100 hover:bg-amber-200 text-[#0B192C] px-3 py-2 rounded-lg transition"
-                >
-                  <Volume2 className="w-4 h-4 text-amber-700" />
-                  Escuchar Narración IA
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={detenerAudio}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold bg-red-100 hover:bg-red-200 text-red-700 px-3 py-2 rounded-lg transition"
-                >
-                  <Square className="w-3.5 h-3.5 fill-current" />
-                  Detener Voz
-                </button>
-              )}
+                     {/* Reproductor de Audiolibro IA */}
+         <div className="mt-3">
+           <NarradorLibro
+             titulo={libroSeleccionado.titulo}
+             autor={libroSeleccionado.autor}
+             texto={resumenIA || libroSeleccionado.sinopsis[idioma]}
+             idioma={idioma}
+           />
+         </div>
 
-              <button
-                type="button"
-                onClick={() => generarResumenIA(libroSeleccionado)}
-                disabled={cargandoResumen}
-                className="inline-flex items-center gap-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-lg transition"
-              >
-                <SparklesIcon className="w-4 h-4 text-amber-600" />
-                {cargandoResumen ? 'Resumiendo con IA...' : 'Resumen Ejecutivo IA'}
-              </button>
-            </div>
+         <div className="mt-3">
+           <button
+             type="button"
+             onClick={() => generarResumenIA(libroSeleccionado)}
+             disabled={cargandoResumen}
+             className="inline-flex items-center gap-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3.5 py-2 rounded-xl transition"
+           >
+             <SparklesIcon className="w-4 h-4 text-amber-600" />
+             {cargandoResumen ? 'Resumiendo con IA...' : 'Generar Resumen Ejecutivo IA'}
+           </button>
+         </div>
 
             {resumenIA && (
               <div className="mt-3 p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl text-xs text-slate-800 whitespace-pre-line leading-relaxed">
