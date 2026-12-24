@@ -57,12 +57,35 @@ Devuelve ÚNICAMENTE un JSON válido sin bloques markdown con estas 3 claves exa
   "tituloTraducido": "...",
   "sinopsisTraducida": "...",
   "capituloTraducido": "..."
-}`;    
+}`; 
+    } else if (accion === 'seo_autor') {
+      prompt = `Eres un especialista en SEO editorial y posicionamiento en Amazon KDP y Google. Analiza el libro "${libro.titulo}" de ${libro.autor || 'Autor'} (Categoría: ${libro.categoria} - ${libro.subcategoria}, Idioma: ${libro.idiomaObra}). Sinopsis: "${libro.sinopsis || ''}".
+Devuelve ÚNICAMENTE un JSON válido sin bloques markdown en idioma "${idioma}" con esta estructura:
+{
+  "keywords": ["palabra clave 1", "palabra clave 2", "palabra clave 3", "palabra clave 4", "palabra clave 5", "palabra clave 6", "palabra clave 7"],
+  "metaDescripcion": "Descripción SEO persuasiva de máximo 150 caracteres para aparecer en Google",
+  "publicoObjetivo": "Ej. Profesionales, emprendedores y estudiantes universitarios"
+}`;
 } else {
       prompt = `Eres el Asistente Oficial de VellumHub, una plataforma global de autopublicación donde los autores ganan el 80% de regalías y los lectores compran eBooks con tarjeta global o Yape/Plin (+51 904 017 098). Responde de forma amable, clara y breve (máximo 70 palabras) en idioma "${idioma}" a esta consulta del usuario: "${mensaje}".`;
     }
 
     if (!apiKey) {
+              if (accion === 'seo_autor') {
+        return NextResponse.json({
+          keywords: [
+            libro.titulo.toLowerCase(),
+            libro.subcategoria.toLowerCase(),
+            `${libro.categoria.toLowerCase()} en ${libro.idiomaObra.toLowerCase()}`,
+            'ebook recomendado',
+            'libro digital',
+            'vellumhub',
+            'guia practica',
+          ],
+          metaDescripcion: `Lee "${libro.titulo}" de ${libro.autor || 'VellumHub'}. Obra destacada en ${libro.subcategoria} disponible en formato digital y audiolibro IA.`,
+          publicoObjetivo: `Lectores interesados en ${libro.categoria} y ${libro.subcategoria}`,
+        });
+      }
               if (accion === 'traducir_obra') {
         const prefijo =
           libro.idiomaDestino === 'Inglés'
@@ -177,7 +200,15 @@ Devuelve ÚNICAMENTE un JSON válido sin bloques markdown con estas 3 claves exa
     const textoIA = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
     if (accion === 'marketing_autor' || accion === 'podcast_libro' || accion === 'quiz_mentor') {
-      const limpio = textoIA.replace(/```json|```/g, '').trim();
+      
+         } else if (accion === 'seo_autor') {
+      prompt = `Eres un especialista en SEO editorial y posicionamiento en Amazon KDP y Google. Analiza el libro "${libro.titulo}" de ${libro.autor || 'Autor'} (Categoría: ${libro.categoria} - ${libro.subcategoria}, Idioma: ${libro.idiomaObra}). Sinopsis: "${libro.sinopsis || ''}".
+Devuelve ÚNICAMENTE un JSON válido sin bloques markdown en idioma "${idioma}" con esta estructura:
+{
+  "keywords": ["palabra clave 1", "palabra clave 2", "palabra clave 3", "palabra clave 4", "palabra clave 5", "palabra clave 6", "palabra clave 7"],
+  "metaDescripcion": "Descripción SEO persuasiva de máximo 150 caracteres para aparecer en Google",
+  "publicoObjetivo": "Ej. Profesionales, emprendedores y estudiantes universitarios"
+}`;  const limpio = textoIA.replace(/```json|```/g, '').trim();
       const parsed = JSON.parse(limpio);
       return NextResponse.json(parsed);
     }
