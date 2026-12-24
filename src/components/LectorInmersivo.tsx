@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
+import { Quote } from 'lucide-react';
+import TarjetaCitaModal from './TarjetaCitaModal';
 import {
   X,
   Type,
@@ -39,6 +41,8 @@ export default function LectorInmersivo({
   const [mostrarAudio, setMostrarAudio] = useState<boolean>(false);
   const [progreso, setProgreso] = useState<number>(0);
   const [marcadorGuardado, setMarcadorGuardado] = useState<boolean>(false);
+  const [textoSeleccionado, setTextoSeleccionado] = useState<string>('');
+const [citaParaTarjeta, setCitaParaTarjeta] = useState<string | null>(null);
   const contenedorRef = useRef<HTMLDivElement>(null);
 
   const handleScroll = () => {
@@ -85,6 +89,14 @@ export default function LectorInmersivo({
     <div
       className={`fixed inset-0 z-50 flex flex-col ${estilosTema[tema].fondo} ${estilosTema[tema].texto} transition-colors duration-300 select-none`}
       onContextMenu={(e) => e.preventDefault()}
+         onMouseUp={() => {
+     const sel = window.getSelection()?.toString().trim() || '';
+     setTextoSeleccionado(sel.length >= 10 ? sel : '');
+   }}
+   onTouchEnd={() => {
+     const sel = window.getSelection()?.toString().trim() || '';
+     setTextoSeleccionado(sel.length >= 10 ? sel : '');
+   }}
     >
       {/* Barra Superior de Herramientas */}
       <header
@@ -264,8 +276,32 @@ export default function LectorInmersivo({
           <div className="pt-10 pb-6 text-center text-xs opacity-60 font-sans">
             — Fin del fragmento disponible • Progreso: {progreso}% —
           </div>
-        </article>
-      </div>
+             </article>
+   </div>
+                  {textoSeleccionado && !citaParaTarjeta && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
+          <button
+            type="button"
+            onClick={() => {
+              setCitaParaTarjeta(textoSeleccionado);
+              setTextoSeleccionado('');
+            }}
+            className="bg-amber-500 hover:bg-amber-400 text-[#0B192C] font-extrabold text-xs sm:text-sm px-5 py-3 rounded-full shadow-2xl border-2 border-[#0B192C] flex items-center gap-2 transition transform hover:scale-105"
+          >
+            <Quote className="w-4 h-4 fill-current" />
+            Crear Tarjeta Social con esta cita
+          </button>
+        </div>
+      )}
+
+      {citaParaTarjeta && (
+        <TarjetaCitaModal
+          cita={citaParaTarjeta}
+          titulo={titulo}
+          autor={autor}
+          onCerrar={() => setCitaParaTarjeta(null)}
+        />
+      )}
     </div>
   );
 }
