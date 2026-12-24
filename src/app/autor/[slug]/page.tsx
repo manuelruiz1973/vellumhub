@@ -1,7 +1,7 @@
 'use client';
-export const dynamic = 'force-dynamic';
+
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
 import {
@@ -49,8 +49,15 @@ interface Libro {
 }
 
 export default function PerfilPublicoAutorPage() {
-  const params = useParams();
-  const slug = params?.slug as string;
+    const [slug, setSlug] = useState<string>('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const partes = window.location.pathname.split('/').filter(Boolean);
+      const slugUrl = partes[partes.length - 1];
+      if (slugUrl) setSlug(decodeURIComponent(slugUrl));
+    }
+  }, []);
     const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
