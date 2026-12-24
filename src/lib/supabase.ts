@@ -47,15 +47,27 @@ export async function subirLibroASupabase({
   }
 
   if (manuscritoFile) {
-    const ext = manuscritoFile.name.split('.').pop();
-    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${ext}`;
-    const { error: fileErr } = await supabase.storage
-      .from('manuscritos')
-      .upload(fileName, manuscritoFile);
+  const resSign = await fetch('/api/r2', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      accion: 'upload',
+      fileName: manuscritoFile.name,
+      contentType: manuscritoFile.type,
+    }),
+  });
+  const { uploadUrl, fileKey, error: r2Err } = await resSign.json();
+  if (r2Err || !uploadUrl) throw new Error(r2Err || 'No se pudo obtener enlace de subida R2');
 
-    if (fileErr) throw fileErr;
-    manuscritoUrl = fileName;
-  }
+  const uploadRes = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': manuscritoFile.type || 'application/octet-stream' },
+    body: manuscritoFile,
+  });
+  if (!uploadRes.ok) throw new Error('Error al subir el manuscrito a Cloudflare R2');
+
+  manuscritoUrl = fileKey;
+}
 
   const { data: authData } = await supabase.auth.getUser();
   const user = authData?.user;

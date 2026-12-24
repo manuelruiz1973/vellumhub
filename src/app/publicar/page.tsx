@@ -173,12 +173,22 @@ export default function PublicarLibroPage() {
     }
   };
 
-  const handleArchivoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleArchivoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setManuscritoFile(file);
-      setArchivoNombre(file.name);
+    if (!file) return;
+
+    const maxMB = 250;
+    if (file.size > maxMB * 1024 * 1024) {
+      alert(`El archivo supera el límite máximo permitido de ${maxMB} MB. Comprímelo e intenta nuevamente.`);
+      e.target.value = '';
+      setManuscritoFile(null);
+      setArchivoNombre('');
+      return;
     }
+
+    setManuscritoFile(file);
+    const tamanoMB = (file.size / (1024 * 1024)).toFixed(1);
+    setArchivoNombre(`${file.name} (${tamanoMB} MB)`);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -452,7 +462,7 @@ export default function PublicarLibroPage() {
                     <span className="text-sm font-bold text-slate-800">
                       {archivoNombre || t.uploadManuscript}
                     </span>
-                    <span className="text-xs text-slate-500 mt-1">{t.manuscriptHint}</span>
+<span className="text-xs text-slate-500 mt-1">{t.manuscriptHint}</span>
                     <input
                       type="file"
                       accept=".pdf,.epub,.docx"

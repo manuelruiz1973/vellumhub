@@ -5,17 +5,20 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { CheckCircle2, Download, BookOpen, ArrowLeft, Loader2, Clock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
- import LectorInmersivo from '@/components/LectorInmersivo';
+import NarradorLibro from '@/components/NarradorLibro';
+import LectorInmersivo from '@/components/LectorInmersivo';
+
 function ContenidoCompraExitosa() {
   const searchParams = useSearchParams();
   const ventaId = searchParams.get('venta_id');
   const [libroTitulo, setLibroTitulo] = useState<string>('');
+  const [libroAutor, setLibroAutor] = useState<string>('Autor VellumHub');
+  const [textoNarracion, setTextoNarracion] = useState<string>('');
   const [estadoPago, setEstadoPago] = useState<string>('pendiente');
   const [descargaUrl, setDescargaUrl] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
-  const [libroAutor] = useState<string>('Autor VellumHub');
-const [textoNarracion] = useState<string>('Bienvenido a tu lectura digital en VellumHub. Disfruta de esta obra en el Lector Inmersivo.');
-const [abrirLector, setAbrirLector] = useState(false);
+  const [abrirLector, setAbrirLector] = useState(false);
+
   useEffect(() => {
     async function verificarYPrepararDescarga() {
       if (!ventaId) {
@@ -23,7 +26,6 @@ const [abrirLector, setAbrirLector] = useState(false);
         return;
       }
 
-      // Consultar la venta SIN auto-aprobarla
       const { data: venta } = await supabase
         .from('ventas')
         .select('libro_id, libro_titulo, estado')
@@ -34,21 +36,35 @@ const [abrirLector, setAbrirLector] = useState(false);
         setLibroTitulo(venta.libro_titulo);
         setEstadoPago(venta.estado);
 
-        // Solo generar enlace de descarga si el administrador ya aprobó el pago
         if (venta.estado === 'pagado' && venta.libro_id) {
           const { data: libro } = await supabase
             .from('libros')
-            .select('manuscrito_url')
+            .select('autor, sinopsis, capitulo_muestra, manuscrito_url')
             .eq('id', venta.libro_id)
             .single();
 
-          if (libro?.manuscrito_url) {
-            const { data: signed } = await supabase.storage
-              .from('manuscritos')
-              .createSignedUrl(libro.manuscrito_url, 3600);
+          if (libro) {
+            setLibroAutor(libro.autor || 'Autor VellumHub');
+            setTextoNarracion(libro.capitulo_muestra || libro.sinopsis || '');
 
-            if (signed?.signedUrl) {
-              setDescargaUrl(signed.signedUrl);
+            if (libro.manuscrito_url) {
+              if (libro.manuscrito_url.startsWith('r2:')) {
+                const resDl = await fetch('/api/r2', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    accion: 'download',
+                    fileKey: libro.manuscrito_url,
+                  }),
+                });
+                const dlData = await resDl.json();
+                if (dlData.downloadUrl) setDescargaUrl(dlData.downloadUrl);
+              } else {
+                const { data: signed } = await supabase.storage
+                  .from('manuscritos')
+                  .createSignedUrl(libro.manuscrito_url, 3600);
+                if (signed?.signedUrl) setDescargaUrl(signed.signedUrl);
+              }
             }
           }
         }
@@ -58,9 +74,10 @@ const [abrirLector, setAbrirLector] = useState(false);
 
     verificarYPrepararDescarga();
   }, [ventaId]);
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-      <div className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 max-w-lg w-full text-center shadow-lg">
+      <div className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 max-w-xl w-full text-center shadow-lg">
         <div className="flex items-center justify-center gap-2 mb-6">
           <div className="bg-amber-500 text-[#0B192C] p-1.5 rounded-lg">
             <BookOpen className="w-5 h-5" />
@@ -81,9 +98,7 @@ const [abrirLector, setAbrirLector] = useState(false);
               <Clock className="w-9 h-9" />
             </div>
 
-            <h1 className="text-2xl font-extrabold text-slate-900">
-              Pago en verificación
-            </h1>
+            <h1 className="text-2xl font-extrabold text-slate-900">Pago en verificación</h1>
             <p className="text-slate-600 text-sm mt-2">
               Hemos registrado tu orden. Si ya realizaste tu transferencia por{' '}
               <strong>Yape o Plin al +51 904 017 098</strong>, el administrador la validará en
@@ -96,6 +111,7 @@ const [abrirLector, setAbrirLector] = useState(false);
                 <p className="text-base font-bold text-[#0B192C] mt-0.5">{libroTitulo}</p>
               </div>
             )}
+
             <div className="mt-6 space-y-3">
               <button
                 onClick={() => window.location.reload()}
@@ -119,11 +135,9 @@ const [abrirLector, setAbrirLector] = useState(false);
               <CheckCircle2 className="w-9 h-9" />
             </div>
 
-            <h1 className="text-2xl font-extrabold text-slate-900">
-              ¡Pago aprobado con éxito!
-            </h1>
+            <h1 className="text-2xl font-extrabold text-slate-900">¡Pago aprobado con éxito!</h1>
             <p className="text-slate-600 text-sm mt-2">
-              Tu descarga ya está habilitada. Gracias por leer en VellumHub.
+              Descarga tu archivo o escúchalo directamente con el Narrador IA.
             </p>
 
             {libroTitulo && (
@@ -132,12 +146,20 @@ const [abrirLector, setAbrirLector] = useState(false);
                 <p className="text-base font-bold text-[#0B192C] mt-0.5">{libroTitulo}</p>
               </div>
             )}
- {textoNarracion && (
-              <>
+
+            {textoNarracion && (
+              <div className="mt-4 text-left space-y-3">
+                <NarradorLibro
+                  titulo={libroTitulo}
+                  autor={libroAutor}
+                  texto={textoNarracion}
+                  idioma="es"
+                />
+
                 <button
                   type="button"
                   onClick={() => setAbrirLector(true)}
-                  className="mt-3 w-full bg-[#0B192C] hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition"
+                  className="w-full bg-[#0B192C] hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2 transition"
                 >
                   <BookOpen className="w-4 h-4 text-amber-400" />
                   Abrir Lector Inmersivo (Modo Sepia / Noche / Letra)
@@ -152,8 +174,9 @@ const [abrirLector, setAbrirLector] = useState(false);
                     onCerrar={() => setAbrirLector(false)}
                   />
                 )}
-              </>
+              </div>
             )}
+
             <div className="mt-6 space-y-3">
               {descargaUrl ? (
                 <a
@@ -167,7 +190,7 @@ const [abrirLector, setAbrirLector] = useState(false);
                 </a>
               ) : (
                 <p className="text-xs text-slate-500 bg-amber-50 border border-amber-200 p-3 rounded-xl">
-                  Este título de demostración no tiene un archivo adjunto en Storage. Prueba comprando un libro subido desde <strong>/publicar</strong> con su PDF adjunto.
+                  Este título de demostración no tiene un archivo adjunto en Storage.
                 </p>
               )}
 
