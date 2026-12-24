@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import AsistenteMarketingAutor from '@/components/AsistenteMarketingAutor';
 import TraductorEditorialIA from '@/components/TraductorEditorialIA';
+import VistaPreviaEditorial from '@/components/VistaPreviaEditorial';
 import {
   BookOpen,
   Upload,
@@ -523,70 +524,22 @@ export default function PublicarLibroPage() {
               </button>
             </form>
 
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm sticky top-24">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-                <Sparkles className="w-4 h-4 text-amber-500" />
-                {t.previewLabel}
-              </div>
-
-              <div className="rounded-xl border border-slate-200 overflow-hidden">
-                {portadaPreview ? (
-                  <div className="h-56 relative bg-slate-900">
-                    <img
-                      src={portadaPreview}
-                      alt="Portada"
-                      className="w-full h-full object-cover"
-                    />
-                    <span className="absolute top-3 right-3 text-xs bg-black/60 text-white px-2.5 py-1 rounded-md">
-                      {idiomaObra}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="h-56 bg-gradient-to-br from-[#0B192C] to-blue-950 p-5 text-white flex flex-col justify-between">
-                    <div className="flex justify-between items-start gap-2">
-                      <span className="text-[10px] uppercase bg-white/15 px-2 py-1 rounded">
-                        {subcategoria}
-                      </span>
-                      <span className="text-xs bg-black/30 px-2 py-1 rounded">
-                        {idiomaObra}
-                      </span>
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-lg leading-snug line-clamp-2">
-                        {titulo || 'Título de tu libro'}
-                      </h3>
-                      <p className="text-xs text-slate-300 mt-1">
-                        {autor || 'Nombre del Autor'}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                <div className="p-4">
-                  <span className="text-[11px] font-semibold text-amber-600">
-                    {CATEGORIAS_AMAZON[categoria].label[idioma]} • {subcategoria}
-                  </span>
-                  <h4 className="font-bold text-slate-900 mt-1 line-clamp-1">
-                    {titulo || 'Título de tu libro'}
-                  </h4>
-                  <p className="text-xs text-slate-500">{autor || 'Nombre del Autor'}</p>
-                  <p className="text-xs text-slate-600 mt-2 line-clamp-3">
-                    {sinopsis || 'Aquí aparecerá la sinopsis comercial de tu obra...'}
-                  </p>
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                    <span className="text-lg font-extrabold text-[#0B192C]">
-                      ${(parseFloat(precioUSD) || 0).toFixed(2)} USD
-                    </span>
-                    <span className="text-[11px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded">
-                      80% Royalty
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </main>
-    </div>
+          <div className="sticky top-24">
+            <VistaPreviaEditorial
+              titulo={titulo}
+              autor={autor}
+              categoria={categoria}
+              subcategoria={subcategoria}
+              idiomaObra={idiomaObra}
+              sinopsis={sinopsis}
+                          precioUSD={precioUSD}
+            portadaPreview={portadaPreview}
+          />
+        </div>
+      </div>
+    )}
+  </main>
+</div>
   );
 }
+
