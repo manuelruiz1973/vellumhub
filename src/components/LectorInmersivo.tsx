@@ -3,6 +3,8 @@
 import React, { useState, useRef } from 'react';
 import { Quote } from 'lucide-react';
 import TarjetaCitaModal from './TarjetaCitaModal';
+import { Award } from 'lucide-react';
+import MentorCertificadoModal from './MentorCertificadoModal';
 import {
   X,
   Type,
@@ -43,6 +45,7 @@ export default function LectorInmersivo({
   const [marcadorGuardado, setMarcadorGuardado] = useState<boolean>(false);
   const [textoSeleccionado, setTextoSeleccionado] = useState<string>('');
 const [citaParaTarjeta, setCitaParaTarjeta] = useState<string | null>(null);
+const [abrirMentor, setAbrirMentor] = useState<boolean>(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
 
   const handleScroll = () => {
@@ -275,9 +278,28 @@ const [citaParaTarjeta, setCitaParaTarjeta] = useState<string | null>(null);
 
           <div className="pt-10 pb-6 text-center text-xs opacity-60 font-sans">
             — Fin del fragmento disponible • Progreso: {progreso}% —
+                 <div className="mt-4">
+           <button
+             type="button"
+             onClick={() => setAbrirMentor(true)}
+             className="inline-flex items-center gap-2 bg-[#0B192C] hover:bg-slate-800 text-amber-400 font-extrabold text-xs px-5 py-3 rounded-xl shadow-md transition"
+           >
+             <Award className="w-4 h-4" />
+             Evaluación Mentor IA y Certificado de Lectura
+           </button>
+         </div>
           </div>
              </article>
    </div>
+      {abrirMentor && (
+     <MentorCertificadoModal
+       titulo={titulo}
+       autor={autor}
+       contenido={contenido}
+       idioma={idioma}
+       onCerrar={() => setAbrirMentor(false)}
+     />
+   )}
                   {textoSeleccionado && !citaParaTarjeta && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
           <button

@@ -35,11 +35,56 @@ Devuelve ÚNICAMENTE un JSON válido sin bloques markdown con un arreglo "dialog
     { "locutor": "Mateo", "texto": "..." }
   ]
 }`;
+    } else if (accion === 'quiz_mentor') {
+      prompt = `Eres un mentor académico y técnico de VellumHub. Crea un quiz de evaluación de exactamente 3 preguntas de opción múltiple basado en el libro "${libro.titulo}" de ${libro.autor}. Contexto: "${libro.sinopsis}".
+Devuelve ÚNICAMENTE un JSON válido sin bloques markdown en idioma "${idioma}" con esta estructura:
+{
+  "preguntas": [
+    {
+      "pregunta": "...",
+      "opciones": ["Opción A", "Opción B", "Opción C"],
+      "correcta": 0
+    }
+  ]
+}`;
     } else {
       prompt = `Eres el Asistente Oficial de VellumHub, una plataforma global de autopublicación donde los autores ganan el 80% de regalías y los lectores compran eBooks con tarjeta global o Yape/Plin (+51 904 017 098). Responde de forma amable, clara y breve (máximo 70 palabras) en idioma "${idioma}" a esta consulta del usuario: "${mensaje}".`;
     }
 
     if (!apiKey) {
+      if (accion === 'quiz_mentor') {
+        return NextResponse.json({
+          preguntas: [
+            {
+              pregunta: `¿Cuál es el enfoque principal propuesto en "${libro.titulo}" por ${libro.autor}?`,
+              opciones: [
+                'Aplicar metodologías estructuradas y prácticas de alto impacto',
+                'Evitar el análisis técnico y depender únicamente de la intuición',
+                'Limitar la mejora continua a procesos administrativos aislados',
+              ],
+              correcta: 0,
+            },
+            {
+              pregunta: 'Según los principios de la obra, ¿qué factor resulta clave para lograr resultados sostenibles?',
+              opciones: [
+                'La improvisación diaria sin indicadores claros',
+                'La disciplina operativa, medición y optimización constante',
+                'Aumentar costos fijos sin validar el retorno',
+              ],
+              correcta: 1,
+            },
+            {
+              pregunta: `¿Cómo se recomienda llevar a la práctica los conceptos de "${libro.titulo}"?`,
+              opciones: [
+                'Implementando pasos accionables medibles desde el primer día',
+                'Esperando condiciones ideales antes de iniciar cualquier mejora',
+                'Aplicando únicamente teoría sin seguimiento de resultados',
+              ],
+              correcta: 0,
+            },
+          ],
+        });
+      }
       if (accion === 'podcast_libro') {
         return NextResponse.json({
           dialogo: [
@@ -72,9 +117,9 @@ Devuelve ÚNICAMENTE un JSON válido sin bloques markdown con un arreglo "dialog
       }
       if (accion === 'marketing_autor') {
         return NextResponse.json({
-          sinopsisComercial: `Descubre "${libro.titulo}", la nueva obra de ${libro.autor || 'un autor visionario'} dentro de ${libro.subcategoria}. Diseñada para transformar tu perspectiva con ideas claras, ritmo envolvente y herramientas aplicables desde la primera página. Una lectura imprescindible en ${libro.categoria} disponible en todo el mundo en VellumHub.`,
-          guionBookTok: `🎬 GANCHO (0-3s): "Si te interesa ${libro.subcategoria}, detente y mira este libro..."\n📖 DESARROLLO (3-20s): "Acabo de publicar '${libro.titulo}' donde revelo paso a paso cómo dominar este tema sin rodeos."\n🚀 CIERRE (20-30s): "Encuéntralo hoy en VellumHub y lee el primer capítulo gratis."`,
-          postRedes: `✨ ¡Ya disponible en todo el mundo! Te presento mi nuevo libro: "${libro.titulo}". Consíguelo hoy en VellumHub en formato digital y audiolibro IA. 📚🚀 #VellumHub #BookTok #NuevosLibros #LecturaRecomendada`,
+          sinopsisComercial: `Descubre "${libro.titulo}", la nueva obra de ${libro.autor || 'un autor visionario'} dentro de ${libro.subcategoria}. Diseñada para transformar tu perspectiva con ideas claras, ritmo envolvente y herramientas aplicables desde la primera página.`,
+          guionBookTok: `🎬 GANCHO (0-3s): "Si te interesa ${libro.subcategoria}, detente y mira este libro..."\n📖 DESARROLLO (3-20s): "Acabo de publicar '${libro.titulo}' donde revelo paso a paso cómo dominar este tema."\n🚀 CIERRE (20-30s): "Encuéntralo hoy en VellumHub y lee el primer capítulo gratis."`,
+          postRedes: `✨ ¡Ya disponible en todo el mundo! Te presento mi nuevo libro: "${libro.titulo}". Consíguelo hoy en VellumHub. 📚🚀 #VellumHub #BookTok #NuevosLibros`,
         });
       }
       if (accion === 'resumen') {
@@ -107,7 +152,7 @@ Devuelve ÚNICAMENTE un JSON válido sin bloques markdown con un arreglo "dialog
     const data = await geminiRes.json();
     const textoIA = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
-    if (accion === 'marketing_autor' || accion === 'podcast_libro') {
+    if (accion === 'marketing_autor' || accion === 'podcast_libro' || accion === 'quiz_mentor') {
       const limpio = textoIA.replace(/```json|```/g, '').trim();
       const parsed = JSON.parse(limpio);
       return NextResponse.json(parsed);
