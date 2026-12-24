@@ -47,11 +47,35 @@ Devuelve ÚNICAMENTE un JSON válido sin bloques markdown en idioma "${idioma}" 
     }
   ]
 }`;
-    } else {
+    } else if (accion === 'traducir_obra') {
+      prompt = `Eres un traductor literario y técnico profesional de VellumHub. Traduce con estilo editorial natural al idioma "${libro.idiomaDestino}" los siguientes textos del libro:
+Título original: "${libro.titulo}"
+Sinopsis original: "${libro.sinopsis}"
+Fragmento / Capítulo 1: "${libro.capitulo || ''}"
+Devuelve ÚNICAMENTE un JSON válido sin bloques markdown con estas 3 claves exactas:
+{
+  "tituloTraducido": "...",
+  "sinopsisTraducida": "...",
+  "capituloTraducido": "..."
+}`;    
+} else {
       prompt = `Eres el Asistente Oficial de VellumHub, una plataforma global de autopublicación donde los autores ganan el 80% de regalías y los lectores compran eBooks con tarjeta global o Yape/Plin (+51 904 017 098). Responde de forma amable, clara y breve (máximo 70 palabras) en idioma "${idioma}" a esta consulta del usuario: "${mensaje}".`;
     }
 
     if (!apiKey) {
+              if (accion === 'traducir_obra') {
+        const prefijo =
+          libro.idiomaDestino === 'Inglés'
+            ? '[EN Edition]'
+            : libro.idiomaDestino === 'Portugués'
+            ? '[Edição PT]'
+            : '[Edición ES]';
+        return NextResponse.json({
+          tituloTraducido: `${prefijo} ${libro.titulo}`,
+          sinopsisTraducida: `${prefijo} ${libro.sinopsis}`,
+          capituloTraducido: libro.capitulo ? `${prefijo} ${libro.capitulo}` : '',
+        });
+      }
       if (accion === 'quiz_mentor') {
         return NextResponse.json({
           preguntas: [

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import AsistenteMarketingAutor from '@/components/AsistenteMarketingAutor';
+import TraductorEditorialIA from '@/components/TraductorEditorialIA';
 import {
   BookOpen,
   Upload,
@@ -406,16 +407,28 @@ export default function PublicarLibroPage() {
                   />
                 </div>
               </div>
-                           <AsistenteMarketingAutor
-               titulo={titulo}
-               autor={autor}
-               categoria={categoria}
-               subcategoria={subcategoria}
-               idiomaObra={idiomaObra}
-               sinopsisActual={sinopsis}
-               idiomaUI={idioma}
-               onAplicarSinopsis={(nueva) => setSinopsis(nueva)}
-            />
+                            <AsistenteMarketingAutor
+                  titulo={titulo}
+                  autor={autor}
+                  categoria={categoria}
+                  subcategoria={subcategoria}
+                  idiomaObra={idiomaObra}
+                  sinopsisActual={sinopsis}
+                  idiomaUI={idioma}
+                  onAplicarSinopsis={(nueva) => setSinopsis(nueva)}
+                />
+
+                <TraductorEditorialIA
+                  titulo={titulo}
+                  sinopsis={sinopsis}
+                  capitulo=""
+                  idiomaActual={idiomaObra}
+                  onAplicarTraduccion={({ titulo: tNuevo, sinopsis: sNueva, nuevoIdioma }) => {
+                    setTitulo(tNuevo);
+                    setSinopsis(sNueva);
+                    setIdiomaObra(nuevoIdioma as 'Español' | 'Inglés' | 'Portugués');
+                  }}
+                />
              /
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                 <h2 className="text-lg font-bold text-[#0B192C]">{t.step2}</h2>
@@ -431,6 +444,7 @@ export default function PublicarLibroPage() {
                       onChange={handlePortadaChange}
                       className="hidden"
                     />
+
                   </label>
 
                   <label className="border-2 border-dashed border-slate-300 hover:border-amber-500 rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition bg-slate-50/50">
