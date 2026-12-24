@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import EditorPerfilAutor from '@/components/EditorPerfilAutor';
 import {
   BookOpen,
   Feather,
@@ -238,6 +239,10 @@ export default function PanelAutorPage() {
             </div>
           )}
         </div>
+            {/* Perfil Público del Autor */}
+    <div className="mt-10">
+      <EditorPerfilAutor />
+    </div>
       </main>
     </div>
   );

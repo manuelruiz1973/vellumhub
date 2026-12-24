@@ -5,6 +5,8 @@ import Link from 'next/link';
 import AsistenteMarketingAutor from '@/components/AsistenteMarketingAutor';
 import TraductorEditorialIA from '@/components/TraductorEditorialIA';
 import VistaPreviaEditorial from '@/components/VistaPreviaEditorial';
+import CalculadoraRegalias from '@/components/CalculadoraRegalias';
+import GeneradorSeoAutor from '@/components/GeneradorSeoAutor';
 import {
   BookOpen,
   Upload,
@@ -184,8 +186,7 @@ export default function PublicarLibroPage() {
       e.target.value = '';
       setManuscritoFile(null);
       setArchivoNombre('');
-      return;
-    }
+      return;    }
 
     setManuscritoFile(file);
     const tamanoMB = (file.size / (1024 * 1024)).toFixed(1);
@@ -440,8 +441,17 @@ export default function PublicarLibroPage() {
                     setIdiomaObra(nuevoIdioma as 'Español' | 'Inglés' | 'Portugués');
                   }}
                 />
-             /
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+
+                <GeneradorSeoAutor
+                  titulo={titulo}
+                  autor={autor}
+                  categoria={categoria}
+                  subcategoria={subcategoria}
+                  idiomaObra={idiomaObra}
+                  sinopsis={sinopsis}
+                  idiomaUI={idioma}
+                />
+             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                 <h2 className="text-lg font-bold text-[#0B192C]">{t.step2}</h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -477,34 +487,12 @@ export default function PublicarLibroPage() {
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                 <h2 className="text-lg font-bold text-[#0B192C]">{t.step3}</h2>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-700 mb-1">
-                      {t.priceLabel}
-                    </label>
-                    <div className="relative">
-                      <DollarSign className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        required
-                        value={precioUSD}
-                        onChange={(e) => setPrecioUSD(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#0B192C] focus:outline-none text-sm font-bold"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
-                    <p className="text-xs font-medium text-emerald-800">{t.royaltyCalc}</p>
-                    <p className="text-2xl font-extrabold text-emerald-700 mt-0.5">
-                      ${gananciaNeta} USD
-                    </p>
-                  </div>
-                </div>
-              </div>
-
+                          <CalculadoraRegalias
+             categoria={categoria}
+             precioUSD={precioUSD}
+             onCambiarPrecioUSD={(nuevo) => setPrecioUSD(nuevo)}
+           />
+          </div>
               <button
                 type="submit"
                 disabled={cargando}

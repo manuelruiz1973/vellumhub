@@ -196,6 +196,7 @@ const detenerAudio = () => {
   const [libroSeleccionado, setLibroSeleccionado] = useState<LibroConPortada | null>(null);
   const [compradorEmail, setCompradorEmail] = useState('');
   const [procesandoPago, setProcesandoPago] = useState<'stripe' | 'mercadopago' | null>(null);
+  const [autoresSlugs, setAutoresSlugs] = useState<Record<string, string>>({});
   const t = TEXTOS[idioma];
 
   useEffect(() => {
@@ -225,6 +226,18 @@ const detenerAudio = () => {
           },
         }));
         setLibrosSupabase(mapeados);
+      }
+          const { data: perfilesData } = await supabase
+        .from('perfiles_autores')
+        .select('user_id, nombre_publico, slug');
+
+      if (perfilesData) {
+        const mapaSlugs: Record<string, string> = {};
+        perfilesData.forEach((p) => {
+          if (p.user_id) mapaSlugs[p.user_id] = p.slug;
+          if (p.nombre_publico) mapaSlugs[p.nombre_publico.toLowerCase()] = p.slug;
+        });
+        setAutoresSlugs(mapaSlugs);
       }
     }
     cargarLibrosReales();
@@ -508,7 +521,17 @@ const detenerAudio = () => {
                         <h3 className="text-lg font-bold leading-snug line-clamp-2">
                           {libro.titulo}
                         </h3>
-                        <p className="text-xs text-slate-300 mt-1">{libro.autor}</p>
+                        {autoresSlugs[libro.autor?.toLowerCase() || ''] ? (
+  <a
+    href={`/autor/${autoresSlugs[libro.autor?.toLowerCase() || '']}`}
+    onClick={(e) => e.stopPropagation()}
+    className="text-xs text-slate-300 hover:text-amber-400 hover:underline mt-1 inline-block transition"
+  >
+    {libro.autor}
+  </a>
+) : (
+  <p className="text-xs text-slate-300 mt-1">{libro.autor}</p>
+)}
                       </div>
                     </div>
                   )}
@@ -520,7 +543,17 @@ const detenerAudio = () => {
                           <h3 className="text-base font-bold text-slate-900 line-clamp-1">
                             {libro.titulo}
                           </h3>
-                          <p className="text-xs text-slate-500">{libro.autor}</p>
+                          {autoresSlugs[libro.autor?.toLowerCase() || ''] ? (
+  <a
+    href={`/autor/${autoresSlugs[libro.autor?.toLowerCase() || '']}`}
+    onClick={(e) => e.stopPropagation()}
+    className="text-xs font-medium text-slate-500 hover:text-amber-600 hover:underline inline-block transition"
+  >
+    {libro.autor}
+  </a>
+) : (
+  <p className="text-xs text-slate-500">{libro.autor}</p>
+)}
                         </div>
                       )}
 
