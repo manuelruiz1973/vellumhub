@@ -210,6 +210,17 @@ export default function PublicarLibroPage() {
         portadaFile,
         manuscritoFile,
       });
+       // Notificar automáticamente a los seguidores del autor
+      fetch('/api/notificar-seguidores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          nombreAutor: autor,
+          tituloLibro: titulo,
+          sinopsis: sinopsis,
+          precioUsd: parseFloat(precioUSD) || 0,
+        }),
+      }).catch((err) => console.error('Aviso seguidores en segundo plano:', err));
       setPublicado(true);
     } catch (err: unknown) {
       const mensaje = err instanceof Error ? err.message : 'Error al subir el libro a Supabase';
