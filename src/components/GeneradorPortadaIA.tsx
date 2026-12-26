@@ -95,7 +95,18 @@ export default function GeneradorPortadaIA({
       if (!ctx) throw new Error('Error inicializando lienzo');
 
       // 1. Dibujar fondo generado por IA
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            // 1. Dibujar fondo generado por IA (recortando el 7% inferior para eliminar marcas de agua)
+      ctx.drawImage(
+        img,
+        0,
+        0,
+        img.width,
+        img.height * 0.93,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+      );
 
       // 2. Aplicar degradado oscuro superior e inferior para legibilidad editorial perfecta
       const gradienteSuperior = ctx.createLinearGradient(0, 0, 0, 520);
