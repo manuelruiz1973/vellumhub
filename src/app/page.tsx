@@ -7,6 +7,7 @@ import ChatConLibro from '@/components/ChatConLibro';
 import ResenasLibro from '@/components/ResenasLibro';
 import React, { useState, useMemo, useEffect } from 'react';
 import PodcastLibroIA from '@/components/PodcastLibroIA';
+import LectorMuestraGratis from '@/components/LectorMuestraGratis';
 import {
   BookOpen,
   Search,
@@ -197,6 +198,7 @@ const detenerAudio = () => {
   const [compradorEmail, setCompradorEmail] = useState('');
   const [procesandoPago, setProcesandoPago] = useState<'stripe' | 'mercadopago' | null>(null);
   const [autoresSlugs, setAutoresSlugs] = useState<Record<string, string>>({});
+  const [libroMuestra, setLibroMuestra] = useState<any>(null);
   const t = TEXTOS[idioma];
 
   useEffect(() => {
@@ -580,7 +582,20 @@ const detenerAudio = () => {
 
                       <div className="flex gap-2">
                         <button
-                          onClick={() => setLibroSeleccionado(libro)}
+                                              onClick={(e) => {
+                      e.stopPropagation();
+                      setLibroMuestra({
+                        id: libro.id,
+                        titulo: libro.titulo,
+                        autor: libro.autor,
+                        precioUSD: libro.precioUSD,
+                        categoria: libro.categoriaPrincipal,
+                        sinopsis:
+                          typeof libro.sinopsis === 'string'
+                            ? libro.sinopsis
+                            : libro.sinopsis?.[idioma] || libro.sinopsis?.es || '',
+                      });
+                    }}
                           className="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
                         >
                           {t.previewBtn}
@@ -782,6 +797,17 @@ const detenerAudio = () => {
                 Confirmar Pago Yape / Plin
                             </button>
             </div>
+                  <LectorMuestraGratis
+        isOpen={!!libroMuestra}
+        onClose={() => setLibroMuestra(null)}
+        libro={libroMuestra}
+        onComprarClick={() => {
+          if (libroMuestra) {
+            const libroOriginal = todosLosLibros.find((l) => l.id === libroMuestra.id);
+            if (libroOriginal) setLibroSeleccionado(libroOriginal);
+          }
+        }}
+      />
           </div>
         </div>
       )}
