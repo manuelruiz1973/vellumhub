@@ -94,8 +94,8 @@ function construirEscenaTematica(titulo: string, categoria: string, sinopsis: st
   }
 
   const baseUsuario = extra.trim()
-    ? extra.trim()
-    : `visual representation of "${titulo}" (${categoria || 'Editorial'})`;
+  ? extra.trim()
+  : `editorial visual concept about ${categoria || 'literature'}, clean background without any text or letters`;
 
   return escenas.length > 0 ? `${baseUsuario}, featuring ${escenas.join(', ')}` : baseUsuario;
 }
