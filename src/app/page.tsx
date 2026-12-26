@@ -301,10 +301,13 @@ if (paquetesData) setPaquetesLibros(paquetesData);
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+                body: JSON.stringify({
           libroId: libroSeleccionado.id,
           titulo: libroSeleccionado.titulo,
+          autor: libroSeleccionado.autor,
           precioUSD: libroSeleccionado.precioUSD,
+          descuentoPorcentaje: descuentoAplicado,
+          codigoCupon: codigoCuponInput,
           compradorEmail,
           metodo,
         }),
