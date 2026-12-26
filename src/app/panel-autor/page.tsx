@@ -6,6 +6,7 @@ import Link from 'next/link';
 import EditorPerfilAutor from '@/components/EditorPerfilAutor';
 import PanelLeadsYSeguidores from '@/components/PanelLeadsYSeguidores';
 import GestorPromocionesAutor from '@/components/GestorPromocionesAutor';
+import PanelEstadisticasVentas from '@/components/PanelEstadisticasVentas';
 
 import {
   BookOpen,
@@ -244,6 +245,9 @@ export default function PanelAutorPage() {
         </div>
             {/* Perfil Público del Autor */}
     <div className="mt-10">
+        <div className="mt-8">
+  <PanelEstadisticasVentas />
+</div>
       <EditorPerfilAutor />
     </div>
     <div className="mt-8">
