@@ -7,6 +7,7 @@ import TraductorEditorialIA from '@/components/TraductorEditorialIA';
 import VistaPreviaEditorial from '@/components/VistaPreviaEditorial';
 import CalculadoraRegalias from '@/components/CalculadoraRegalias';
 import GeneradorSeoAutor from '@/components/GeneradorSeoAutor';
+import GeneradorPortadaIA from '@/components/GeneradorPortadaIA';
 import {
   BookOpen,
   Upload,
@@ -492,6 +493,16 @@ export default function PublicarLibroPage() {
                       className="hidden"
                     />
                   </label>
+                            <GeneradorPortadaIA
+            titulo={titulo}
+            autor={autor}
+            categoria={categoria}
+            sinopsis={sinopsis}
+            onPortadaGenerada={(archivo, previewUrl) => {
+              setPortadaFile(archivo);
+              setPortadaPreview(previewUrl);
+            }}
+          />
                 </div>
               </div>
 
