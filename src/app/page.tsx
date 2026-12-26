@@ -195,6 +195,9 @@ const detenerAudio = () => {
   const [idiomaLibroFiltro, setIdiomaLibroFiltro] = useState<string>('ALL');
   const [librosSupabase, setLibrosSupabase] = useState<LibroConPortada[]>([]);
   const [libroSeleccionado, setLibroSeleccionado] = useState<LibroConPortada | null>(null);
+  const [formatoCompra, setFormatoCompra] = useState<'digital' | 'impreso'>('digital');
+const [direccionEnvio, setDireccionEnvio] = useState('');
+const [ciudadPaisEnvio, setCiudadPaisEnvio] = useState('Lima, Perú');
   const [compradorEmail, setCompradorEmail] = useState('');
   const [procesandoPago, setProcesandoPago] = useState<'stripe' | 'mercadopago' | null>(null);
   const [autoresSlugs, setAutoresSlugs] = useState<Record<string, string>>({});
@@ -221,6 +224,7 @@ const detenerAudio = () => {
           resenas: Number(row.resenas || 1),
           portadaColor: 'from-slate-800 to-blue-950',
           portadaUrl: row.portada_url,
+                    capituloGratis: row.capitulo_muestra,
           sinopsis: {
             es: row.sinopsis,
             en: row.sinopsis,
@@ -488,10 +492,24 @@ const detenerAudio = () => {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {librosFiltrados.map((libro) => (
-                <div
-                  key={libro.id}
-                  className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col"
-                >
+                          <div
+            key={libro.id}
+            onClick={() =>
+              setLibroMuestra({
+                id: libro.id,
+                titulo: libro.titulo,
+                autor: libro.autor,
+                precioUSD: libro.precioUSD,
+                categoria: libro.categoriaPrincipal,
+                capituloGratis: (libro as any).capituloGratis,
+                sinopsis:
+                  typeof libro.sinopsis === 'string'
+                    ? libro.sinopsis
+                    : libro.sinopsis?.[idioma] || libro.sinopsis?.es || '',
+              })
+            }
+            className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col cursor-pointer"
+          >
                   {libro.portadaUrl ? (
                     <div className="h-52 relative bg-slate-900">
                       <img
@@ -737,7 +755,72 @@ const detenerAudio = () => {
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-[#0B192C] focus:outline-none text-sm"
               />
             </div>
+            {/* SELECTOR DE FORMATO: DIGITAL VS IMPRESO */}
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setFormatoCompra('digital')}
+                className={`p-3 rounded-xl border text-left transition ${
+                  formatoCompra === 'digital'
+                    ? 'border-amber-500 bg-amber-50/70'
+                    : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <p className="text-xs font-bold text-slate-900">Edición Digital + IA</p>
+                <p className="text-sm font-extrabold text-amber-600 mt-0.5">
+                  ${libroSeleccionado.precioUSD.toFixed(2)} USD
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">Descarga inmediata</p>
+              </button>
 
+              <button
+                type="button"
+                onClick={() => setFormatoCompra('impreso')}
+                className={`p-3 rounded-xl border text-left transition ${
+                  formatoCompra === 'impreso'
+                    ? 'border-amber-500 bg-amber-50/70'
+                    : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <p className="text-xs font-bold text-slate-900">Libro Impreso (Tapa Blanda)</p>
+                <p className="text-sm font-extrabold text-slate-900 mt-0.5">
+                  ${((libroSeleccionado as any).precioImpresoUSD || 24.9).toFixed(2)} USD
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">Impresión bajo demanda</p>
+              </button>
+            </div>
+
+            {formatoCompra === 'impreso' && (
+              <div className="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                <p className="text-xs font-bold text-slate-800">
+                  Datos para impresión y envío a domicilio:
+                </p>
+                <input
+                  type="text"
+                  value={ciudadPaisEnvio}
+                  onChange={(e) => setCiudadPaisEnvio(e.target.value)}
+                  placeholder="Ciudad y País (Ej. Lima, Perú)"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+                />
+                <input
+                  type="text"
+                  value={direccionEnvio}
+                  onChange={(e) => setDireccionEnvio(e.target.value)}
+                  placeholder="Dirección exacta y referencia de entrega"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+                />
+                <a
+                                                                     href={`${['https://', 'wa.me/', '51904017098', '?text='].join('')}${encodeURIComponent(
+                    `Hola VellumHub, quiero mandar a imprimir el libro "${libroSeleccionado.titulo}" de ${libroSeleccionado.autor} (Edición Tapa Blanda - $${((libroSeleccionado as any).precioImpresoUSD || 24.9).toFixed(2)} USD / S/ ${(((libroSeleccionado as any).precioImpresoUSD || 24.9) * 3.75).toFixed(2)} PEN).\nCiudad/País: ${ciudadPaisEnvio}\nDirección: ${direccionEnvio || 'Por confirmar'}\nCorreo: ${compradorEmail || 'Por confirmar'}`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-3 rounded-xl flex items-center justify-center gap-2 transition shadow-sm"
+                >
+                  Solicitar Impresión y Envío por WhatsApp →
+                </a>
+              </div>
+            )}
             {/* Datos directos Yape / Plin */}
             <div className="mt-4 p-4 bg-purple-50 border border-purple-200 rounded-xl">
               <div className="flex items-center justify-between">
@@ -797,17 +880,6 @@ const detenerAudio = () => {
                 Confirmar Pago Yape / Plin
                             </button>
             </div>
-                  <LectorMuestraGratis
-        isOpen={!!libroMuestra}
-        onClose={() => setLibroMuestra(null)}
-        libro={libroMuestra}
-        onComprarClick={() => {
-          if (libroMuestra) {
-            const libroOriginal = todosLosLibros.find((l) => l.id === libroMuestra.id);
-            if (libroOriginal) setLibroSeleccionado(libroOriginal);
-          }
-        }}
-      />
           </div>
         </div>
       )}
@@ -821,6 +893,17 @@ const detenerAudio = () => {
         />
       )}
       <AsistenteIA idioma={idioma} />
+       <LectorMuestraGratis
+        isOpen={!!libroMuestra}
+        onClose={() => setLibroMuestra(null)}
+        libro={libroMuestra}
+        onComprarClick={() => {
+          if (libroMuestra) {
+            const libroOriginal = todosLosLibros.find((l) => l.id === libroMuestra.id);
+            if (libroOriginal) setLibroSeleccionado(libroOriginal);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { Sparkles, Wand2, Check, RefreshCw, Download, Palette } from 'lucide-react';
+import { Sparkles, Wand2, Check, RefreshCw, Download, Palette, HelpCircle, Type } from 'lucide-react';
 
 interface GeneradorPortadaIAProps {
   titulo: string;
@@ -16,50 +16,53 @@ const ESTILOS_EDITORIALES = [
     id: 'ejecutivo',
     nombre: 'Ejecutivo & Vibrante',
     prompt:
-      'vibrant royal blue, warm amber gold and emerald geometric architecture, dynamic light rays, rich colorful modern editorial art, no text, no letters',
-    coloresFondo: ['#1E3A8A', '#0F766E', '#D97706'],
-    colorTexto: '#FFFFFF',
+      'bright vibrant royal blue, rich amber gold and emerald geometric architecture, luminous light rays, vivid colorful modern editorial art, high saturation, no text, no letters',
+    coloresFondo: ['#1D4ED8', '#0D9488', '#F59E0B'],
     colorAcento: '#FBBF24',
   },
   {
     id: 'tecnico',
     nombre: 'Industria & Tecnología',
     prompt:
-      'colorful high-tech industrial machinery, glowing cyan, magenta and golden precision engineering waves, vibrant pigment colors, studio lighting, no text, no words',
-    coloresFondo: ['#0E7490', '#4338CA', '#E11D48'],
-    colorTexto: '#FFFFFF',
+      'colorful modern industrial machinery, bright cyan, magenta and golden precision engineering waves, vibrant pigment colors, bright studio lighting, high saturation, no text, no words',
+    coloresFondo: ['#0284C7', '#4F46E5', '#E11D48'],
     colorAcento: '#38BDF8',
   },
   {
     id: 'ficcion',
     nombre: 'Ficción & Épico Color',
     prompt:
-      'vivid colorful cosmic nebula, turquoise, violet and fiery orange horizon, cinematic dramatic lighting, bestseller book cover art, no text, no letters',
-    coloresFondo: ['#581C87', '#BE185D', '#EA580C'],
-    colorTexto: '#FFFFFF',
+      'vivid colorful cosmic nebula, bright turquoise, magenta violet and fiery orange horizon, luminous dramatic lighting, bestseller book cover art, no text, no letters',
+    coloresFondo: ['#7E22CE', '#DB2777', '#F97316'],
     colorAcento: '#FDE047',
   },
   {
     id: 'academico',
     nombre: 'Ciencia & Innovación',
     prompt:
-      'luminous multicolored neural network, emerald green, electric blue and golden light trails, vivid modern scientific illustration, no text',
-    coloresFondo: ['#065F46', '#1D4ED8', '#CA8A04'],
-    colorTexto: '#FFFFFF',
+      'luminous multicolored neural network, bright emerald green, electric blue and golden light trails, vivid modern scientific illustration, high contrast, no text',
+    coloresFondo: ['#059669', '#2563EB', '#EAB308'],
     colorAcento: '#34D399',
   },
 ];
 
-// Enriquece términos en español con descriptores visuales coloridos para la IA
+const COLORES_LETRAS = [
+  { id: 'blanco', nombre: 'Blanco Puro', hex: '#FFFFFF' },
+  { id: 'dorado', nombre: 'Dorado Editorial', hex: '#FBBF24' },
+  { id: 'amarillo', nombre: 'Amarillo Sol', hex: '#FEF08A' },
+  { id: 'celeste', nombre: 'Celeste Brillante', hex: '#7DD3FC' },
+  { id: 'coral', nombre: 'Coral Vibrante', hex: '#FDA4AF' },
+];
+
 function enriquecerTemaVisual(texto: string): string {
   const t = texto.toLowerCase();
   const extras: string[] = [];
 
   if (t.includes('textil') || t.includes('estampado') || t.includes('tela')) {
-    extras.push('colorful textile printing rollers, vibrant CMYK fabric dyes, woven silk textures, rainbow ink pigments');
+    extras.push('colorful textile printing rollers, vibrant CMYK fabric dyes, woven silk textures, rainbow ink pigments, bright studio lights');
   }
   if (t.includes('rotativ') || t.includes('pulpo') || t.includes('maquina') || t.includes('industrial')) {
-    extras.push('modern automated rotary printing press, precision metallic cylinders, glowing industrial lights');
+    extras.push('modern automated rotary printing press, precision metallic cylinders, colorful ink screens');
   }
   if (t.includes('lean') || t.includes('operacional') || t.includes('proceso') || t.includes('negocio')) {
     extras.push('dynamic golden flow lines, modern smart factory, vibrant data light streams');
@@ -78,18 +81,25 @@ export default function GeneradorPortadaIA({
   sinopsis,
   onPortadaGenerada,
 }: GeneradorPortadaIAProps) {
-  const [estiloSeleccionado, setEstiloSeleccionado] = useState(ESTILOS_EDITORIALES[0]);
+  const [estiloSeleccionado, setEstiloSeleccionado] = useState(ESTILOS_EDITORIALES[1]);
+  const [colorLetra, setColorLetra] = useState(COLORES_LETRAS[0]);
   const [descripcionExtra, setDescripcionExtra] = useState('');
   const [generando, setGenerando] = useState(false);
   const [portadaPreview, setPortadaPreview] = useState<string | null>(null);
   const [aplicada, setAplicada] = useState(false);
+  const [mostrarGuiaIA, setMostrarGuiaIA] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
+  // Recomendación dinámica de la Guía IA según los datos del libro
+  const sugerenciaPromptIA = titulo.toLowerCase().includes('textil')
+    ? 'Rodillos de estampación rotativa con tintas CMYK vibrantes sobre telas de colores, iluminación brillante de estudio'
+    : `Ilustración moderna y vibrante sobre ${titulo || 'el tema central de tu obra'} con contraste luminoso`;
+
   async function generarPortada() {
     if (!titulo.trim()) {
-      setError('Escribe primero el título de tu libro arriba para estamparlo en la portada.');
+      setError('Paso 1: Escribe primero el título de tu libro en la sección superior.');
       return;
     }
 
@@ -100,9 +110,8 @@ export default function GeneradorPortadaIA({
     try {
       const baseTema = descripcionExtra.trim() || `${titulo}. ${sinopsis?.slice(0, 120) || ''}`;
       const temaEnriquecido = enriquecerTemaVisual(baseTema);
-      const promptCompleto = `${estiloSeleccionado.prompt}, subject: ${temaEnriquecido}, ultra colorful, rich contrast, vivid palette, strictly no text, no typography, no watermark`;
+      const promptCompleto = `${estiloSeleccionado.prompt}, subject: ${temaEnriquecido}, ultra colorful, luminous vivid colors, high brightness, strictly no text, no typography, no watermark`;
 
-      // Llamar a nuestra ruta API interna para evitar bloqueos CORS
       let imagenCargada: HTMLImageElement | null = null;
       try {
         const res = await fetch('/api/generar-portada', {
@@ -134,7 +143,6 @@ export default function GeneradorPortadaIA({
       if (!ctx) throw new Error('Error inicializando lienzo');
 
       if (imagenCargada) {
-        // Dibujar ilustración IA recortando el 7% inferior para quitar marcas de agua
         ctx.drawImage(
           imagenCargada,
           0,
@@ -147,7 +155,7 @@ export default function GeneradorPortadaIA({
           canvas.height
         );
       } else {
-        // Respaldo artístico multicolor vibrante si la API externa tarda
+        // Respaldo multicolor vibrante y luminoso
         const [c1, c2, c3] = estiloSeleccionado.coloresFondo;
         const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
         grad.addColorStop(0, c1);
@@ -156,13 +164,12 @@ export default function GeneradorPortadaIA({
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Esferas luminosas de color
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < 8; i++) {
           const x = Math.random() * canvas.width;
-          const y = 350 + Math.random() * 850;
-          const r = 180 + Math.random() * 260;
+          const y = 300 + Math.random() * 900;
+          const r = 200 + Math.random() * 280;
           const glow = ctx.createRadialGradient(x, y, 10, x, y, r);
-          glow.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+          glow.addColorStop(0, 'rgba(255, 255, 255, 0.38)');
           glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
           ctx.fillStyle = glow;
           ctx.beginPath();
@@ -171,34 +178,37 @@ export default function GeneradorPortadaIA({
         }
       }
 
-      // Degradado sutil solo en los bordes superior e inferior para que el texto sea 100% legible
-      // dejando el centro luminoso y lleno de color
-      const gradienteSuperior = ctx.createLinearGradient(0, 0, 0, 460);
-      gradienteSuperior.addColorStop(0, 'rgba(11, 17, 32, 0.82)');
+      // Sombra suave solo detrás del texto para no opacar los colores de la portada
+      const gradienteSuperior = ctx.createLinearGradient(0, 0, 0, 380);
+      gradienteSuperior.addColorStop(0, 'rgba(11, 17, 32, 0.65)');
       gradienteSuperior.addColorStop(1, 'rgba(11, 17, 32, 0)');
       ctx.fillStyle = gradienteSuperior;
-      ctx.fillRect(0, 0, canvas.width, 460);
+      ctx.fillRect(0, 0, canvas.width, 380);
 
-      const gradienteInferior = ctx.createLinearGradient(0, 1120, 0, 1500);
+      const gradienteInferior = ctx.createLinearGradient(0, 1180, 0, 1500);
       gradienteInferior.addColorStop(0, 'rgba(11, 17, 32, 0)');
-      gradienteInferior.addColorStop(0.6, 'rgba(11, 17, 32, 0.85)');
-      gradienteInferior.addColorStop(1, 'rgba(11, 17, 32, 0.95)');
+      gradienteInferior.addColorStop(1, 'rgba(11, 17, 32, 0.80)');
       ctx.fillStyle = gradienteInferior;
-      ctx.fillRect(0, 1120, canvas.width, 380);
+      ctx.fillRect(0, 1180, canvas.width, 320);
 
-      // Marco dorado editorial
+      // Marco editorial
       ctx.strokeStyle = estiloSeleccionado.colorAcento;
-      ctx.lineWidth = 4;
-      ctx.strokeRect(42, 42, canvas.width - 84, canvas.height - 84);
+      ctx.lineWidth = 5;
+      ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
 
-      // Etiqueta superior
+      // Categoría superior
       ctx.fillStyle = estiloSeleccionado.colorAcento;
       ctx.font = 'bold 26px Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText((categoria || 'VELLUMHUB EDITORIAL').toUpperCase(), canvas.width / 2, 115);
+      ctx.fillText((categoria || 'VELLUMHUB EDITORIAL').toUpperCase(), canvas.width / 2, 110);
 
-      // Título con ajuste inteligente de tamaño según longitud
-      ctx.fillStyle = estiloSeleccionado.colorTexto;
+      // Título con sombra nítida y el color elegido por el autor
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 4;
+      ctx.fillStyle = colorLetra.hex;
+
       const tamanoFuente = titulo.length > 45 ? 54 : 66;
       ctx.font = `bold ${tamanoFuente}px Georgia, serif`;
 
@@ -217,23 +227,28 @@ export default function GeneradorPortadaIA({
       }
       if (lineaActual) lineas.push(lineaActual);
 
-      let yTitulo = 215;
+      let yTitulo = 210;
       for (const linea of lineas.slice(0, 5)) {
         ctx.fillText(linea, canvas.width / 2, yTitulo);
         yTitulo += tamanoFuente + 16;
       }
+      ctx.restore();
 
-      // Nombre del autor abajo
+      // Autor abajo usando también el color seleccionado
       ctx.fillStyle = estiloSeleccionado.colorAcento;
-      ctx.fillRect(canvas.width / 2 - 80, 1290, 160, 5);
+      ctx.fillRect(canvas.width / 2 - 80, 1295, 160, 5);
 
-      ctx.fillStyle = '#FFFFFF';
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = colorLetra.hex;
       ctx.font = 'bold 36px Arial, sans-serif';
-      ctx.fillText((autor || 'Autor VellumHub').toUpperCase(), canvas.width / 2, 1360);
+      ctx.fillText((autor || 'Autor VellumHub').toUpperCase(), canvas.width / 2, 1365);
+      ctx.restore();
 
-      ctx.fillStyle = '#CBD5E1';
-      ctx.font = '22px Arial, sans-serif';
-      ctx.fillText('VELLUMHUB PRESS', canvas.width / 2, 1412);
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = 'bold 20px Arial, sans-serif';
+      ctx.fillText('VELLUMHUB PRESS', canvas.width / 2, 1415);
 
       const dataUrl = canvas.toDataURL('image/png', 0.95);
       setPortadaPreview(dataUrl);
@@ -258,7 +273,7 @@ export default function GeneradorPortadaIA({
     <div className="bg-[#0B1120] border border-slate-800 rounded-2xl p-5 text-white mt-4">
       <canvas ref={canvasRef} className="hidden" />
 
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
             <Sparkles className="w-4 h-4" />
@@ -266,16 +281,52 @@ export default function GeneradorPortadaIA({
           <div>
             <h4 className="text-sm font-bold text-white">Estudio de Portadas con IA</h4>
             <p className="text-xs text-slate-400">
-              Genera portadas vibrantes a todo color basadas en la temática de tu obra
+              Diseña portadas luminosas y personaliza el color de tus letras
             </p>
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setMostrarGuiaIA(!mostrarGuiaIA)}
+          className="inline-flex items-center gap-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-amber-400 px-3 py-1.5 rounded-lg border border-slate-700 transition"
+        >
+          <HelpCircle className="w-3.5 h-3.5" />
+          <span>{mostrarGuiaIA ? 'Ocultar Guía IA' : 'Ver Guía IA'}</span>
+        </button>
       </div>
+
+      {mostrarGuiaIA && (
+        <div className="bg-slate-900/90 border border-amber-500/30 rounded-xl p-4 mb-5 text-xs space-y-2">
+          <p className="font-bold text-amber-400 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5" />
+            Asistente Guía IA — Cómo lograr una portada de alto impacto:
+          </p>
+          <ul className="text-slate-300 space-y-1 list-disc list-inside">
+            <li>
+              <strong>Paso 1:</strong> Asegúrate de haber escrito el <em>Título</em> y tu <em>Nombre</em> arriba.
+            </li>
+            <li>
+              <strong>Paso 2:</strong> Elige una <strong>paleta vibrante</strong> y el <strong>color de las letras</strong> que mejor contraste con el fondo.
+            </li>
+            <li>
+              <strong>Paso 3:</strong> Usa esta sugerencia automática para tu escena:{' '}
+              <button
+                type="button"
+                onClick={() => setDescripcionExtra(sugerenciaPromptIA)}
+                className="text-amber-300 underline hover:text-amber-200 font-medium text-left"
+              >
+                Aplicar sugerencia: &ldquo;{sugerenciaPromptIA}&rdquo;
+              </button>
+            </li>
+          </ul>
+        </div>
+      )}
 
       <div className="mb-4">
         <label className="block text-xs font-semibold text-slate-300 mb-2 flex items-center gap-1.5">
           <Palette className="w-3.5 h-3.5 text-amber-400" />
-          <span>1. Elige la paleta y estilo visual:</span>
+          <span>1. Elige la paleta de color del fondo:</span>
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {ESTILOS_EDITORIALES.map((estilo) => (
@@ -296,8 +347,35 @@ export default function GeneradorPortadaIA({
       </div>
 
       <div className="mb-4">
+        <label className="block text-xs font-semibold text-slate-300 mb-2 flex items-center gap-1.5">
+          <Type className="w-3.5 h-3.5 text-amber-400" />
+          <span>2. Elige el color de las letras (Título y Autor):</span>
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {COLORES_LETRAS.map((color) => (
+            <button
+              key={color.id}
+              type="button"
+              onClick={() => setColorLetra(color)}
+              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border transition ${
+                colorLetra.id === color.id
+                  ? 'bg-slate-800 border-amber-400 text-white'
+                  : 'bg-slate-900/70 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+            >
+              <span
+                className="w-3.5 h-3.5 rounded-full border border-slate-500"
+                style={{ backgroundColor: color.hex }}
+              />
+              <span>{color.nombre}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mb-4">
         <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-          2. Escena o elementos visuales (opcional, si lo dejas vacío usa tu título y sinopsis):
+          3. Describe los elementos visuales (o usa la sugerencia de la Guía IA):
         </label>
         <input
           type="text"
@@ -324,7 +402,7 @@ export default function GeneradorPortadaIA({
           {generando ? (
             <>
               <RefreshCw className="w-4 h-4 animate-spin" />
-              <span>Creando ilustración colorida...</span>
+              <span>Diseñando portada vibrante...</span>
             </>
           ) : (
             <>
@@ -357,12 +435,12 @@ export default function GeneradorPortadaIA({
             {aplicada && (
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-3 py-1 rounded-full mb-2">
                 <Check className="w-3.5 h-3.5" />
-                Portada colorida aplicada al libro
+                Portada aplicada con letras en color {colorLetra.nombre}
               </span>
             )}
             <p className="text-xs text-slate-300 leading-relaxed">
-              Portada editorial de 1000×1500 px generada a partir de tu tema. Pulsa{' '}
-              <strong>Generar Otra Variante</strong> para explorar distintas ilustraciones y colores.
+              Si deseas cambiar el color de las letras o probar otra ilustración, selecciona otro color arriba y vuelve a pulsar{' '}
+              <strong>Generar Otra Variante</strong>.
             </p>
           </div>
         </div>

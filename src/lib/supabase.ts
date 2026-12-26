@@ -16,6 +16,8 @@ export async function subirLibroASupabase({
   sinopsis,
   capituloMuestra,
   precioUSD,
+  impresionDisponible,
+  precioImpresoUSD,
   portadaFile,
   manuscritoFile,
 }: {
@@ -27,6 +29,8 @@ export async function subirLibroASupabase({
   sinopsis: string;
   capituloMuestra?: string;
   precioUSD: number;
+  impresionDisponible?: boolean;
+  precioImpresoUSD?: number | null;
   portadaFile: File | null;
   manuscritoFile: File | null;
 }) {
@@ -82,8 +86,10 @@ export async function subirLibroASupabase({
         subcategoria,
         idioma_libro: idiomaObra,
         sinopsis,
+      precio_usd: precioUSD,
+      impresion_disponible: impresionDisponible ?? false,
+      precio_impreso_usd: precioImpresoUSD ?? null,
         capitulo_muestra: capituloMuestra || null,
-        precio_usd: precioUSD,
         portada_url: portadaUrl,
         manuscrito_url: manuscritoUrl,
         user_id: user?.id || null,

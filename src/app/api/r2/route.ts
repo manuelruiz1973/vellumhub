@@ -1,50 +1,40 @@
 import { NextResponse } from 'next/server';
-import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
-const r2 = new S3Client({
+const r2Client = new S3Client({
   region: 'auto',
-  endpoint: (process.env.R2_ENDPOINT || '').trim(),
+  endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
   credentials: {
-    accessKeyId: (process.env.R2_ACCESS_KEY_ID || '').trim(),
-    secretAccessKey: (process.env.R2_SECRET_ACCESS_KEY || '').trim(),
+    accessKeyId: process.env.R2_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
   },
 });
 
-const BUCKET = (process.env.R2_BUCKET_NAME || 'vellumhub-manuscritos').trim();
-
-export async function POST(req: Request) {
+export async function POST(request: Request) {
   try {
-    const { accion, fileName, contentType, fileKey } = await req.json();
+    const { fileName, fileType } = await request.json();
 
-    if (accion === 'upload') {
-      const ext = fileName.split('.').pop();
-      const key = `${Date.now()}-${Math.random().toString(36).substring(2)}.${ext}`;
-
-      const command = new PutObjectCommand({
-        Bucket: BUCKET,
-        Key: key,
-        ContentType: contentType || 'application/octet-stream',
-      });
-
-      const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 900 });
-      return NextResponse.json({ uploadUrl, fileKey: `r2:${key}` });
+    if (!fileName) {
+      return NextResponse.json({ error: 'Falta fileName' }, { status: 400 });
     }
 
-    if (accion === 'download' && fileKey) {
-      const cleanKey = fileKey.replace(/^r2:/, '');
-      const command = new GetObjectCommand({
-        Bucket: BUCKET,
-        Key: cleanKey,
-      });
+    const nombreLimpio = `${Date.now()}-${fileName.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+    const bucketName = process.env.R2_BUCKET_NAME || 'vellumhub-libros';
 
-      const downloadUrl = await getSignedUrl(r2, command, { expiresIn: 3600 });
-      return NextResponse.json({ downloadUrl });
-    }
+    const command = new PutObjectCommand({
+      Bucket: bucketName,
+      Key: nombreLimpio,
+      ContentType: fileType || 'application/octet-stream',
+    });
 
-    return NextResponse.json({ error: 'Acción no válida' }, { status: 400 });
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Error conectando con Cloudflare R2';
-    return NextResponse.json({ error: msg }, { status: 500 });
+    const uploadUrl = await getSignedUrl(r2Client, command, { expiresIn: 3600 });
+    const publicBaseUrl = (process.env.NEXT_PUBLIC_R2_PUBLIC_URL || '').replace(/\/$/, '');
+    const publicUrl = publicBaseUrl ? `${publicBaseUrl}/${nombreLimpio}` : nombreLimpio;
+
+    return NextResponse.json({ uploadUrl, publicUrl });
+  } catch (error) {
+    console.error('Error generando URL prefirmada R2:', error);
+    return NextResponse.json({ error: 'Error conectando con Cloudflare R2' }, { status: 500 });
   }
 }

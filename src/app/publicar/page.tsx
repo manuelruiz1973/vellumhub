@@ -154,6 +154,8 @@ export default function PublicarLibroPage() {
   );
   const [sinopsis, setSinopsis] = useState('');
   const [precioUSD, setPrecioUSD] = useState<string>('14.99');
+  const [impresionDisponible, setImpresionDisponible] = useState(false);
+const [precioImpresoUSD, setPrecioImpresoUSD] = useState('24.90');
   const [portadaFile, setPortadaFile] = useState<File | null>(null);
   const [portadaPreview, setPortadaPreview] = useState<string | null>(null);
   const [manuscritoFile, setManuscritoFile] = useState<File | null>(null);
@@ -207,9 +209,11 @@ export default function PublicarLibroPage() {
         subcategoria,
         idiomaObra,
         sinopsis,
-        precioUSD: parseFloat(precioUSD) || 0,
-        portadaFile,
-        manuscritoFile,
+       precioUSD: parseFloat(precioUSD) || 0,
+impresionDisponible,
+precioImpresoUSD: impresionDisponible ? parseFloat(precioImpresoUSD) || 24.90 : null,
+portadaFile,
+manuscritoFile,
       });
        // Notificar automáticamente a los seguidores del autor
       fetch('/api/notificar-seguidores', {
@@ -514,6 +518,55 @@ export default function PublicarLibroPage() {
              precioUSD={precioUSD}
              onCambiarPrecioUSD={(nuevo) => setPrecioUSD(nuevo)}
            />
+                     {/* OPCIÓN DE IMPRESIÓN BAJO DEMANDA (TAPA BLANDA) */}
+          <div className="mt-6 pt-5 border-t border-slate-200">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h4 className="text-sm font-bold text-slate-900">
+                  Edición Impresa Bajo Demanda (Tapa Blanda)
+                </h4>
+                <p className="text-xs text-slate-500">
+                  Permite que los lectores soliciten tu libro impreso en papel con envío a domicilio
+                </p>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                <input
+                  type="checkbox"
+                  checked={impresionDisponible}
+                  onChange={(e) => setImpresionDisponible(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500" />
+              </label>
+            </div>
+
+            {impresionDisponible && (
+              <div className="mt-4 bg-amber-50/70 border border-amber-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Precio Edición Impresa (USD)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.50"
+                    min="12"
+                    value={precioImpresoUSD}
+                    onChange={(e) => setPrecioImpresoUSD(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div className="text-xs text-slate-700 space-y-1">
+                  <p>
+                    Costo base de impresión estimado: <strong>$8.50 USD</strong>
+                  </p>
+                  <p className="text-emerald-700 font-bold text-sm">
+                    Tu regalía neta por ejemplar: $
+                    {Math.max(0, (parseFloat(precioImpresoUSD) || 0) - 8.5).toFixed(2)} USD
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
           </div>
               <button
                 type="submit"
