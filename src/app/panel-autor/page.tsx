@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import EditorPerfilAutor from '@/components/EditorPerfilAutor';
 import PanelLeadsYSeguidores from '@/components/PanelLeadsYSeguidores';
+import GestorPromocionesAutor from '@/components/GestorPromocionesAutor';
+
 import {
   BookOpen,
   Feather,
@@ -247,6 +249,10 @@ export default function PanelAutorPage() {
     <div className="mt-8">
   <PanelLeadsYSeguidores />
 </div>
+     {/* Promociones, Cupones y Series */}
+     <div className="mt-8">
+       <GestorPromocionesAutor />
+     </div>
       </main>
     </div>
   );

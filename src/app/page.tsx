@@ -202,6 +202,10 @@ const [ciudadPaisEnvio, setCiudadPaisEnvio] = useState('Lima, Perú');
   const [procesandoPago, setProcesandoPago] = useState<'stripe' | 'mercadopago' | null>(null);
   const [autoresSlugs, setAutoresSlugs] = useState<Record<string, string>>({});
   const [libroMuestra, setLibroMuestra] = useState<any>(null);
+  const [paquetesLibros, setPaquetesLibros] = useState<any[]>([]);
+const [codigoCuponInput, setCodigoCuponInput] = useState('');
+const [descuentoAplicado, setDescuentoAplicado] = useState<number>(0);
+const [mensajeCupon, setMensajeCupon] = useState<string | null>(null);
   const t = TEXTOS[idioma];
 
   useEffect(() => {
@@ -244,6 +248,13 @@ const [ciudadPaisEnvio, setCiudadPaisEnvio] = useState('Lima, Perú');
           if (p.nombre_publico) mapaSlugs[p.nombre_publico.toLowerCase()] = p.slug;
         });
         setAutoresSlugs(mapaSlugs);
+        const { data: paquetesData } = await supabase
+  .from('paquetes_libros')
+  .select('*')
+  .eq('activo', true)
+  .order('creado_en', { ascending: false });
+
+if (paquetesData) setPaquetesLibros(paquetesData);
       }
     }
     cargarLibrosReales();
@@ -310,7 +321,23 @@ const [ciudadPaisEnvio, setCiudadPaisEnvio] = useState('Lima, Perú');
       setProcesandoPago(null);
     }
   };
+  async function validarCuponCompra() {
+    if (!codigoCuponInput.trim()) return;
+    const { data } = await supabase
+      .from('cupones_autores')
+      .select('porcentaje_descuento, codigo')
+      .eq('codigo', codigoCuponInput.trim().toUpperCase())
+      .eq('activo', true)
+      .maybeSingle();
 
+    if (data) {
+      setDescuentoAplicado(data.porcentaje_descuento);
+      setMensajeCupon(`¡Cupón ${data.codigo} aplicado (-${data.porcentaje_descuento}%)!`);
+    } else {
+      setDescuentoAplicado(0);
+      setMensajeCupon('Cupón no válido o expirado.');
+    }
+  }
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
       <header className="sticky top-0 z-40 bg-[#0B192C] text-white border-b border-slate-800 shadow-md">
@@ -632,7 +659,69 @@ const [ciudadPaisEnvio, setCiudadPaisEnvio] = useState('Lima, Perú');
             </div>
           )}
         </div>
+        {/* VITRINA DE PAQUETES Y SERIES EDITORIALES */}
+        {paquetesLibros.length > 0 && (
+          <section className="mt-14">
+            <div className="mb-6">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-600">
+                Ofertas Especiales por Serie
+              </span>
+              <h2 className="text-2xl font-extrabold text-slate-900 mt-1">
+                Paquetes y Colecciones de Autor
+              </h2>
+            </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {paquetesLibros.map((paquete) => (
+                <div
+                  key={paquete.id}
+                  className="bg-[#0B1120] text-white rounded-2xl border border-slate-800 p-6 flex flex-col justify-between shadow-lg"
+                >
+                  <div>
+                    <span className="inline-block bg-amber-500/20 border border-amber-500/40 text-amber-400 text-[11px] font-bold px-3 py-1 rounded-full mb-3">
+                      Colección • {paquete.libros_titulos?.length || 2} Obras Incluidas
+                    </span>
+                    <h3 className="text-xl font-bold text-white mb-1">
+                      {paquete.titulo_paquete}
+                    </h3>
+                    <p className="text-xs text-slate-400 mb-4">Por {paquete.autor_nombre}</p>
+
+                    <ul className="space-y-1.5 text-xs text-slate-300 mb-6 border-t border-slate-800 pt-3">
+                      {(paquete.libros_titulos || []).map((t: string, i: number) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="text-amber-400 font-bold">✓</span>
+                          <span>{t}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-800 flex items-center justify-between gap-3">
+                    <div>
+                      <span className="text-xs text-slate-400 line-through block">
+                        ${Number(paquete.precio_regular_usd).toFixed(2)} USD
+                      </span>
+                      <span className="text-2xl font-extrabold text-amber-400">
+                        ${Number(paquete.precio_paquete_usd).toFixed(2)} USD
+                      </span>
+                    </div>
+
+                    <a
+                      href={`${['https://', 'wa.me/', '51904017098', '?text='].join('')}${encodeURIComponent(
+                        `Hola VellumHub, deseo adquirir el Paquete Editorial "${paquete.titulo_paquete}" de ${paquete.autor_nombre} por $${Number(paquete.precio_paquete_usd).toFixed(2)} USD (S/ ${(Number(paquete.precio_paquete_usd) * 3.75).toFixed(2)} PEN).`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-3 rounded-xl transition"
+                    >
+                      Adquirir Paquete
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
         <section className="mt-16 bg-[#0B192C] rounded-3xl p-8 sm:p-12 text-white flex flex-col lg:flex-row items-center justify-between gap-8">
           <div className="max-w-2xl">
             <h3 className="text-2xl sm:text-3xl font-bold">{t.royaltyBanner}</h3>
@@ -821,6 +910,45 @@ const [ciudadPaisEnvio, setCiudadPaisEnvio] = useState('Lima, Perú');
                 </a>
               </div>
             )}
+                        {/* CANJE DE CUPÓN DE DESCUENTO */}
+            <div className="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+              <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1.5">
+                ¿Tienes un cupón de descuento del autor?
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={codigoCuponInput}
+                  onChange={(e) => setCodigoCuponInput(e.target.value.toUpperCase())}
+                  placeholder="Ej. LANZAMIENTO20"
+                  className="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold uppercase bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={validarCuponCompra}
+                  className="px-4 py-2 rounded-lg bg-[#0B1120] hover:bg-slate-800 text-amber-400 font-bold text-xs transition"
+                >
+                  Aplicar
+                </button>
+              </div>
+              {mensajeCupon && (
+                <p
+                  className={`text-xs font-semibold mt-1.5 ${
+                    descuentoAplicado > 0 ? 'text-emerald-600' : 'text-red-500'
+                  }`}
+                >
+                  {mensajeCupon}
+                </p>
+              )}
+              {descuentoAplicado > 0 && (
+                <p className="text-xs font-extrabold text-slate-900 mt-1">
+                  Precio con descuento: $
+                  {(libroSeleccionado.precioUSD * (1 - descuentoAplicado / 100)).toFixed(2)} USD (S/{' '}
+                  {(libroSeleccionado.precioUSD * (1 - descuentoAplicado / 100) * 3.75).toFixed(2)}{' '}
+                  PEN)
+                </p>
+              )}
+            </div>
             {/* Datos directos Yape / Plin */}
             <div className="mt-4 p-4 bg-purple-50 border border-purple-200 rounded-xl">
               <div className="flex items-center justify-between">
