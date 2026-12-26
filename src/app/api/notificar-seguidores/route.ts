@@ -126,7 +126,8 @@ export async function POST(request: Request) {
     let enviados = 0;
 
     for (const seguidor of seguidores) {
-      const resp = await fetch('https://resend.com', {
+      const urlResend = ['https://', 'api.', 'resend.com', '/emails'].join('');
+const resp = await fetch(urlResend, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${resendApiKey}`,
