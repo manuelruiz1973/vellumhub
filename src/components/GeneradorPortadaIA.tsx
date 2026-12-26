@@ -108,7 +108,8 @@ export default function GeneradorPortadaIA({
 }: GeneradorPortadaIAProps) {
   const [estiloSeleccionado, setEstiloSeleccionado] = useState(ESTILOS_EDITORIALES[0]);
   const [colorLetra, setColorLetra] = useState(PALETA_LETRAS[0]);
-  const [oscurecerFondo, setOscurecerFondo] = useState(35);
+ const [oscurecerFondo, setOscurecerFondo] = useState(0);
+const [modalAmpliado, setModalAmpliado] = useState(false);
   const [descripcionExtra, setDescripcionExtra] = useState('');
 
   const [generando, setGenerando] = useState(false);
@@ -398,24 +399,102 @@ export default function GeneradorPortadaIA({
         )}
       </div>
 
-      {portadaPreview && (
-        <div className="mt-5 pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center gap-4">
-          <img
-            src={portadaPreview}
-            alt="Portada generada con IA"
-            className="w-36 h-52 object-cover rounded-xl border-2 border-amber-500/60 shadow-lg"
-          />
-          <div className="text-center sm:text-left">
+            {portadaPreview && (
+        <div className="mt-5 pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center gap-5">
+          <div
+            onClick={() => setModalAmpliado(true)}
+            className="relative group cursor-pointer shrink-0"
+            title="Haz clic para ver en tamaño grande"
+          >
+            <img
+              src={portadaPreview}
+              alt="Portada generada con IA"
+              className="w-44 h-64 object-cover rounded-xl border-2 border-amber-500/70 shadow-xl group-hover:scale-[1.02] transition"
+            />
+            <span className="absolute bottom-2 inset-x-2 bg-slate-950/85 text-amber-400 text-[11px] font-bold py-1 px-2 rounded-lg text-center backdrop-blur-sm">
+              Ampliar Portada
+            </span>
+          </div>
+
+          <div className="text-center sm:text-left space-y-2.5">
             {aplicada && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-3 py-1 rounded-full mb-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-3 py-1 rounded-full">
                 <Check className="w-3.5 h-3.5" />
                 Portada aplicada • Letras en {colorLetra.nombre}
               </span>
             )}
             <p className="text-xs text-slate-300 leading-relaxed">
-              Prueba hacer clic en los distintos <strong>colores de letra</strong> o mueve el{' '}
-              <strong>contraste del fondo</strong>: los cambios se aplican al instante sin perder tu ilustración.
+              Haz clic en la portada o en el botón inferior para revisarla en{' '}
+              <strong>tamaño grande de aprobación</strong> y comprobar el contraste de las letras.
             </p>
+            <button
+              type="button"
+              onClick={() => setModalAmpliado(true)}
+              className="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/40 font-bold text-xs px-4 py-2 rounded-xl transition"
+            >
+              Ver en Tamaño Grande para Aprobar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE ACERCAMIENTO EN ALTA RESOLUCIÓN PARA APROBACIÓN */}
+      {modalAmpliado && portadaPreview && (
+        <div
+          onClick={() => setModalAmpliado(false)}
+          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#0B1120] border border-slate-700 rounded-2xl p-5 max-w-lg w-full text-center shadow-2xl"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
+                Vista Previa de Aprobación (1000 × 1500 px)
+              </span>
+              <button
+                type="button"
+                onClick={() => setModalAmpliado(false)}
+                className="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800"
+              >
+                Cerrar ✕
+              </button>
+            </div>
+
+            <img
+              src={portadaPreview}
+              alt="Aprobación de portada"
+              className="max-h-[70vh] mx-auto rounded-xl border-2 border-amber-500/60 shadow-2xl"
+            />
+
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {PALETA_LETRAS.map((color) => (
+                <button
+                  key={color.id}
+                  type="button"
+                  onClick={() => setColorLetra(color)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                    colorLetra.id === color.id
+                      ? 'bg-slate-800 border-amber-400 text-white'
+                      : 'bg-slate-900 border-slate-700 text-slate-400'
+                  }`}
+                >
+                  <span
+                    className="w-3 h-3 rounded-full"
+                    style={{ backgroundColor: color.hex }}
+                  />
+                  {color.nombre}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setModalAmpliado(false)}
+              className="mt-4 w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs py-3 rounded-xl transition"
+            >
+              ✓ Aprobar Portada y Continuar
+            </button>
           </div>
         </div>
       )}
