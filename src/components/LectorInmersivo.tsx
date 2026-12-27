@@ -7,6 +7,7 @@ import { Award } from 'lucide-react';
 import MentorCertificadoModal from './MentorCertificadoModal';
 import ChatContextualLibro from './ChatContextualLibro';
 import { supabase } from '@/lib/supabase';
+import ClubLecturaForoModal from './ClubLecturaForoModal';
 import {
   X,
   Type,
@@ -50,6 +51,7 @@ export default function LectorInmersivo({
   const [textoSeleccionado, setTextoSeleccionado] = useState<string>('');
 const [citaParaTarjeta, setCitaParaTarjeta] = useState<string | null>(null);
 const [abrirMentor, setAbrirMentor] = useState<boolean>(false);
+const [abrirClub, setAbrirClub] = useState<boolean>(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
 
   const handleScroll = () => {
@@ -460,19 +462,34 @@ const [abrirMentor, setAbrirMentor] = useState<boolean>(false);
              <Award className="w-4 h-4" />
              Evaluación Mentor IA y Certificado de Lectura
            </button>
+           <button
+  type="button"
+  onClick={() => setAbrirClub(true)}
+  className="inline-flex items-center gap-2 bg-[#0B192C] hover:bg-slate-800 text-amber-400 font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition"
+>
+  💬 Club de Lectura y Foro
+</button>
          </div>
           </div>
              </article>
    </div>
-      {abrirMentor && (
-     <MentorCertificadoModal
-       titulo={titulo}
-       autor={autor}
-       contenido={contenido}
-       idioma={idioma}
-       onCerrar={() => setAbrirMentor(false)}
-     />
-   )}
+            {abrirMentor && (
+        <MentorCertificadoModal
+          titulo={titulo}
+          autor={autor}
+          contenido={contenido}
+          idioma={idioma}
+          onCerrar={() => setAbrirMentor(false)}
+        />
+      )}
+
+      {abrirClub && (
+        <ClubLecturaForoModal
+          tituloLibro={titulo}
+          autorLibro={autor}
+          onCerrar={() => setAbrirClub(false)}
+        />
+      )}
                   {textoSeleccionado && !citaParaTarjeta && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
           <button
