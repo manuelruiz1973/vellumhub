@@ -178,7 +178,11 @@ const [precioImpresoUSD, setPrecioImpresoUSD] = useState('24.90');
       setPortadaPreview(URL.createObjectURL(file));
     }
   };
+  const [aceptoAutoria, setAceptoAutoria] = useState(false);
+  const [aceptoLicencia, setAceptoLicencia] = useState(false);
+  const [aceptoPoliticas, setAceptoPoliticas] = useState(false);
 
+  const cumpleRequisitosLegales = aceptoAutoria && aceptoLicencia && aceptoPoliticas;
     const handleArchivoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -196,8 +200,12 @@ const [precioImpresoUSD, setPrecioImpresoUSD] = useState('24.90');
     setArchivoNombre(`${file.name} (${tamanoMB} MB)`);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!cumpleRequisitosLegales) {
+      setErrorMsg('Debes aceptar la Declaración de Autoría, el Contrato de Licencia y las Políticas de VellumHub antes de publicar.');
+      return;
+    }
     setCargando(true);
     setErrorMsg(null);
 
@@ -568,6 +576,65 @@ manuscritoFile,
             )}
           </div>
           </div>
+                      {/* Candado Legal Obligatorio */}
+            <div className="rounded-2xl border border-amber-500/40 bg-amber-50/70 p-5 space-y-3 text-xs text-slate-700">
+              <div className="flex items-center justify-between">
+                <span className="font-extrabold uppercase tracking-wider text-[#0B192C]">
+                  🛡️ Acuerdo Legal y Protección de Derechos (Obligatorio)
+                </span>
+                <span className="text-[11px] font-mono text-slate-500">Contrato v1.0-2026</span>
+              </div>
+
+              <label className="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={aceptoAutoria}
+                  onChange={(e) => setAceptoAutoria(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0B192C] focus:ring-[#0B192C]"
+                />
+                <span>
+                  <strong>Declaración de Autoría:</strong> Declaro bajo juramento que soy el autor legítimo o titular de los derechos de esta obra y que no infringe propiedad intelectual de terceros.{' '}
+                  <a href="/legal?tab=autoria" target="_blank" rel="noreferrer" className="font-bold text-amber-700 underline">
+                    Leer declaración
+                  </a>
+                </span>
+              </label>
+
+              <label className="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={aceptoLicencia}
+                  onChange={(e) => setAceptoLicencia(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0B192C] focus:ring-[#0B192C]"
+                />
+                <span>
+                  <strong>Licencia de Distribución (80% Regalías):</strong> Conservo el 100% de mis derechos de autor y concedo a VellumHub una licencia no exclusiva y revocable de distribución digital.{' '}
+                  <a href="/legal?tab=contrato" target="_blank" rel="noreferrer" className="font-bold text-amber-700 underline">
+                    Leer contrato
+                  </a>
+                </span>
+              </label>
+
+              <label className="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={aceptoPoliticas}
+                  onChange={(e) => setAceptoPoliticas(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0B192C] focus:ring-[#0B192C]"
+                />
+                <span>
+                  <strong>Reembolsos, Antipiratería e IA:</strong> Acepto la{' '}
+                  <a href="/legal?tab=reembolsos" target="_blank" rel="noreferrer" className="font-bold text-amber-700 underline">
+                    Política de Reembolsos
+                  </a>
+                  , las{' '}
+                  <a href="/legal?tab=antipirateria" target="_blank" rel="noreferrer" className="font-bold text-amber-700 underline">
+                    Reglas Antipiratería
+                  </a>{' '}
+                  y autorizo el uso técnico de la obra en las herramientas de lectura e IA de la plataforma.
+                </span>
+              </label>
+            </div>
               <button
                 type="submit"
                 disabled={cargando}
