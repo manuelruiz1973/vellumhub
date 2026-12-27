@@ -23,11 +23,17 @@ export default function TraductorEditorialIA({
   idiomaActual,
   onAplicarTraduccion,
 }: TraductorProps) {
-  const [idiomaDestino, setIdiomaDestino] = useState<string>(
+    const [idiomaDestino, setIdiomaDestino] = useState<string>(
     idiomaActual === 'Español' ? 'Inglés' : 'Español'
   );
   const [traduciendo, setTraduciendo] = useState(false);
   const [traducidoOk, setTraducidoOk] = useState(false);
+  const [respaldoOriginal, setRespaldoOriginal] = useState<{
+    titulo: string;
+    sinopsis: string;
+    capitulo: string;
+    idioma: string;
+  } | null>(null);
 
   const handleTraducir = async () => {
     if (!titulo.trim() && !sinopsis.trim()) {
@@ -51,17 +57,27 @@ export default function TraductorEditorialIA({
           },
         }),
       });
+
       const data = await res.json();
-      if (data.tituloTraducido || data.sinopsisTraducida) {
-        onAplicarTraduccion({
-          titulo: data.tituloTraducido || titulo,
-          sinopsis: data.sinopsisTraducida || sinopsis,
-          capitulo: data.capituloTraducido ?? capitulo,
-          nuevoIdioma: idiomaDestino,
-        });
-        setTraducidoOk(true);
-        setTimeout(() => setTraducidoOk(false), 3000);
+      if (!res.ok || (!data.tituloTraducido && !data.sinopsisTraducida)) {
+        alert('No se pudo completar la traducción en este momento. Inténtalo de nuevo.');
+        return;
       }
+
+      if (!respaldoOriginal) {
+        setRespaldoOriginal({ titulo, sinopsis, capitulo, idioma: idiomaActual });
+      }
+
+      onAplicarTraduccion({
+        titulo: data.tituloTraducido || titulo,
+        sinopsis: data.sinopsisTraducida || sinopsis,
+        capitulo: data.capituloTraducido ?? capitulo,
+        nuevoIdioma: idiomaDestino,
+      });
+      setTraducidoOk(true);
+      setTimeout(() => setTraducidoOk(false), 3000);
+    } catch {
+      alert('Error de conexión al traducir la obra.');
     } finally {
       setTraduciendo(false);
     }
@@ -108,11 +124,30 @@ export default function TraductorEditorialIA({
             <>
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> ¡Listo!
             </>
-          ) : (
+                   ) : (
             'Traducir Obra'
           )}
         </button>
+
+        {respaldoOriginal && (
+          <button
+            type="button"
+            onClick={() => {
+              onAplicarTraduccion({
+                titulo: respaldoOriginal.titulo,
+                sinopsis: respaldoOriginal.sinopsis,
+                capitulo: respaldoOriginal.capitulo,
+                nuevoIdioma: respaldoOriginal.idioma,
+              });
+              setRespaldoOriginal(null);
+            }}
+            className="text-xs font-semibold text-slate-600 underline hover:text-slate-900"
+          >
+            Restaurar original
+          </button>
+        )}
       </div>
     </div>
   );
 }
+

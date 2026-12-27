@@ -191,11 +191,25 @@ Devuelve ÚNICAMENTE un JSON válido sin bloques markdown en idioma "${idioma}" 
       apiKey,
     ].join('');
 
+        const esJson = [
+      'marketing_autor',
+      'podcast_libro',
+      'quiz_mentor',
+      'traducir_obra',
+      'seo_autor',
+    ].includes(accion);
+
     const geminiRes = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-       generationConfig: { responseMimeType: 'application/json' }
+        contents: [{ parts: [{ text: prompt }] }],
+        ...(esJson && {
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.3,
+          },
+        }),
       }),
     });
 
