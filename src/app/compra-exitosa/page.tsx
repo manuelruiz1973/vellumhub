@@ -28,7 +28,7 @@ function ContenidoCompraExitosa() {
 
       const { data: venta } = await supabase
         .from('ventas')
-        .select('libro_id, libro_titulo, estado')
+     .select('libro_id, libro_titulo, estado, monto')
         .eq('id', ventaId)
         .single();
 
@@ -36,7 +36,43 @@ function ContenidoCompraExitosa() {
         setLibroTitulo(venta.libro_titulo);
         setEstadoPago(venta.estado);
 
-        if (venta.estado === 'pagado' && venta.libro_id) {
+             if (venta.estado === 'pagado' && venta.libro_id) {
+        // Acreditar comisión de afiliado (15%) si llegó con enlace de referido
+        const refGuardado = localStorage.getItem('vh_afiliado_ref');
+        const yaAcreditado = sessionStorage.getItem(`vh_comision_${ventaId}`);
+        if (refGuardado && !yaAcreditado) {
+          try {
+            const { codigo, expira } = JSON.parse(refGuardado);
+            if (Date.now() < expira && codigo) {
+              sessionStorage.setItem(`vh_comision_${ventaId}`, '1');
+              const montoVenta = Number(venta.monto || 15);
+              const comision = Number((montoVenta * 0.15).toFixed(2));
+
+              await supabase.from('conversiones_afiliados').insert({
+                codigo_referido: codigo,
+                titulo_libro: venta.libro_titulo,
+                monto_venta: montoVenta,
+                comision_ganada: comision,
+              });
+
+              const { data: afiliado } = await supabase
+                .from('afiliados_embajadores')
+                .select('id, ventas_generadas, comision_acumulada')
+                .eq('codigo_referido', codigo)
+                .single();
+
+              if (afiliado) {
+                await supabase
+                  .from('afiliados_embajadores')
+                  .update({
+                    ventas_generadas: (afiliado.ventas_generadas || 0) + 1,
+                    comision_acumulada: Number(afiliado.comision_acumulada || 0) + comision,
+                  })
+                  .eq('id', afiliado.id);
+              }
+            }
+          } catch {}
+        }
           const { data: libro } = await supabase
             .from('libros')
             .select('autor, sinopsis, capitulo_muestra, manuscrito_url')

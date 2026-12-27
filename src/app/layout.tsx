@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Suspense } from 'react';
+import RastreadorAfiliados from '@/components/RastreadorAfiliados';
 import "./globals.css";
 
 const geistSans = Geist({
@@ -25,6 +27,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <Suspense fallback={null}>
+  <RastreadorAfiliados />
+</Suspense>
         <div className="flex-1">{children}</div>
 
         {/* Footer Global con Marco Legal y Derechos */}
@@ -76,20 +81,26 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   <a href="/publicar" className="hover:text-amber-400 transition">
                     Publicar un Libro en VellumHub
                   </a>
-                </li>
+                               </li>
                 <li>
                   <a href="/legal" className="hover:text-amber-400 transition">
                     Centro Legal Completo (v1.0-2026)
                   </a>
                 </li>
+                <li>
+                  <a href="/afiliados" className="hover:text-amber-400 transition">
+                    Programa de Afiliados y Embajadores (15%)
+                  </a>
+                </li>
               </ul>
               <p className="text-[11px] text-slate-500 pt-2">
-              © 2026 VellumHub (vellumhubooks.com). Todos los derechos reservados.
+                © 2026 VellumHub (vellumhubooks.com). Todos los derechos reservados.
               </p>
             </div>
           </div>
-        </footer>
+               </footer>
       </body>
     </html>
   );
 }
+
