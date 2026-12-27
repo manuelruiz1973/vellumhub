@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Award, CheckCircle2, Download, Loader2, RotateCcw } from 'lucide-react';
+import { X, Award, CheckCircle2, Download, Loader2, RotateCcw, ExternalLink } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { Idioma } from '@/data/libros';
 
 interface PreguntaQuiz {
@@ -34,6 +35,7 @@ export default function MentorCertificadoModal({
   const [nombreLector, setNombreLector] = useState('');
   const [certificadoUrl, setCertificadoUrl] = useState('');
   const [codigoCert, setCodigoCert] = useState('');
+  const [guardadoEnNube, setGuardadoEnNube] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -129,7 +131,7 @@ export default function MentorCertificadoModal({
 
     ctx.fillStyle = '#0B192C';
     ctx.font = 'bold 40px Georgia, serif';
-    ctx.fillText(`“${titulo}”`, w / 2, 585);
+    ctx.fillText(`"${titulo}"`, w / 2, 585);
 
     ctx.fillStyle = '#475569';
     ctx.font = '26px sans-serif';
@@ -163,21 +165,51 @@ export default function MentorCertificadoModal({
 
     ctx.fillStyle = '#B45309';
     ctx.font = 'bold 20px sans-serif';
-    ctx.fillText('Verificado en vellumhubooks.com', w / 2, 925);
-
+       ctx.fillText(`Verifica en: https://vellumhubooks.com{codigoCert}`, w / 2, 925);
     setCertificadoUrl(canvas.toDataURL('image/png'));
   }, [evaluado, puntaje, nombreLector, titulo, autor, codigoCert]);
-  const descargarCertificado = () => {
+
+  const guardarEnSupabase = async () => {
+    if (guardadoEnNube || !codigoCert || !nombreLector.trim()) return;
+    const { error } = await supabase.from('certificados').insert({
+      codigo: codigoCert,
+      nombre_lector: nombreLector.trim(),
+      titulo_libro: titulo,
+      autor_libro: autor,
+      puntaje,
+      total_preguntas: preguntas.length,
+    });
+    if (!error) setGuardadoEnNube(true);
+  };
+
+  const descargarCertificado = async () => {
     if (!certificadoUrl) return;
+    await guardarEnSupabase();
     const link = document.createElement('a');
     link.download = `certificado-vellumhub-${codigoCert}.png`;
     link.href = certificadoUrl;
     link.click();
   };
 
+  const registrarYAbrirLinkedIn = async () => {
+    await guardarEnSupabase();
+    const hoy = new Date();
+       const certUrl = `https://vellumhubooks.com{codigoCert}`;
+    const linkedinUrl =
+      'https://linkedin.com' +
+      `&name=${encodeURIComponent(`Dominio y Lectura: ${titulo}`)}` +
+      `&organizationName=${encodeURIComponent('VellumHub')}` +
+      `&issueYear=${hoy.getFullYear()}` +
+      `&issueMonth=${hoy.getMonth() + 1}` +
+      `&certUrl=${encodeURIComponent(certUrl)}` +
+      `&certId=${encodeURIComponent(codigoCert)}`;
+
+    window.open(linkedinUrl, '_blank', 'noopener,noreferrer');
+  };
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 select-auto">
-      <div className="bg-white text-slate-900 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative max-h-[92vh] overflow-y-auto space-y-5">
+    <div className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 select-auto">
+      <div className="bg-white text-slate-900 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative max-h-[92vh] overflow-y-auto space-y-6">
         <button
           type="button"
           onClick={onCerrar}
@@ -241,7 +273,7 @@ export default function MentorCertificadoModal({
             <button
               type="button"
               onClick={evaluarQuiz}
-              className="w-full bg-amber-500 hover:bg-amber-400 text-[#0B192C] font-extrabold py-3.5 rounded-xl shadow-md transition text-sm"
+              className="w-full bg-amber-500 hover:bg-amber-400 text-[#0B192C] font-extrabold py-3.5 rounded-xl shadow-md transition"
             >
               Validar Respuestas y Obtener Certificado
             </button>
@@ -277,13 +309,13 @@ export default function MentorCertificadoModal({
               value={nombreLector}
               onChange={(e) => setNombreLector(e.target.value)}
               placeholder="Escribe tu nombre y apellidos como irán en el certificado..."
-              className="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-[#0B192C] focus:outline-none"
+              className="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-[#0B192C]"
             />
 
             <canvas ref={canvasRef} className="hidden" />
 
             {nombreLector.trim() && certificadoUrl && (
-              <>
+              <div className="space-y-3">
                 <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-md">
                   <img
                     src={certificadoUrl}
@@ -300,7 +332,16 @@ export default function MentorCertificadoModal({
                   <Download className="w-4 h-4" />
                   Descargar Certificado Oficial (PNG)
                 </button>
-              </>
+
+                <button
+                  type="button"
+                  onClick={registrarYAbrirLinkedIn}
+                  className="w-full bg-[#0A66C2] hover:bg-[#004182] text-white font-bold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  Añadir Credencial Verificable a LinkedIn
+                </button>
+              </div>
             )}
           </div>
         )}
