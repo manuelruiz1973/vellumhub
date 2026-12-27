@@ -98,6 +98,7 @@ export async function POST(req: Request) {
           },
           auto_return: 'approved',
           external_reference: String(venta.id),
+          notification_url: `${siteUrl}/api/webhooks/pagos?fuente=mercadopago`,
         }),
       });
 
@@ -125,6 +126,7 @@ export async function POST(req: Request) {
 
     const paramsStripe = new URLSearchParams();
     paramsStripe.append('mode', 'payment');
+    paramsStripe.append('client_reference_id', String(venta.id));
     paramsStripe.append('customer_email', compradorEmail.trim());
     paramsStripe.append(
       'success_url',

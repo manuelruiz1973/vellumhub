@@ -38,6 +38,8 @@ export default function PodcastLibroIA({
     return () => detenerPodcast();
   }, [titulo]);
 
+   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+
   const detenerPodcast = () => {
     activoRef.current = false;
     setReproduciendo(false);
@@ -56,6 +58,7 @@ export default function PodcastLibroIA({
     setTurnoActivo(indice);
     const actual = lineas[indice];
     const utterance = new SpeechSynthesisUtterance(actual.texto);
+    utteranceRef.current = utterance;
 
     const prefijo = idioma === 'en' ? 'en' : idioma === 'pt' ? 'pt' : 'es';
     const todasVoces = window.speechSynthesis.getVoices();
@@ -71,10 +74,10 @@ export default function PodcastLibroIA({
               v.name.includes('Helena') ||
               v.name.includes('Paulina') ||
               v.name.includes('Laura') ||
-              v.name.includes('Female')
+              v.name.includes('Google español')
           ) || listaVoces[0];
         utterance.voice = vozFemenina;
-        utterance.pitch = 1.08;
+        utterance.pitch = 1.12;
         utterance.rate = 1.04;
       } else {
         const vozMasculina =
@@ -83,11 +86,10 @@ export default function PodcastLibroIA({
               v.name.includes('Pablo') ||
               v.name.includes('Jorge') ||
               v.name.includes('Raul') ||
-              v.name.includes('Diego') ||
-              v.name.includes('Male')
+              v.name.includes('Diego')
           ) || (listaVoces[1] || listaVoces[0]);
         utterance.voice = vozMasculina;
-        utterance.pitch = 0.92;
+        utterance.pitch = 0.88;
         utterance.rate = 1.02;
       }
     }
@@ -101,9 +103,12 @@ export default function PodcastLibroIA({
     };
 
     utterance.onerror = () => {
-      detenerPodcast();
+      if (activoRef.current) {
+        reproducirDialogo(lineas, indice + 1);
+      }
     };
 
+    window.speechSynthesis.resume();
     window.speechSynthesis.speak(utterance);
   };
 
@@ -113,8 +118,13 @@ export default function PodcastLibroIA({
       return;
     }
 
+    // Desbloquear motor de voz de Chrome dentro del clic síncrono
+    window.speechSynthesis.cancel();
+    const desbloqueo = new SpeechSynthesisUtterance('');
+    desbloqueo.volume = 0;
+    window.speechSynthesis.speak(desbloqueo);
+
     if (dialogo.length > 0) {
-      window.speechSynthesis.cancel();
       activoRef.current = true;
       setReproduciendo(true);
       reproducirDialogo(dialogo, 0);
@@ -132,14 +142,41 @@ export default function PodcastLibroIA({
           libro: { titulo, autor, categoria, subcategoria, sinopsis },
         }),
       });
+
       const data = await res.json();
-      if (data.dialogo && Array.isArray(data.dialogo)) {
-        setDialogo(data.dialogo);
-        window.speechSynthesis.cancel();
-        activoRef.current = true;
-        setReproduciendo(true);
-        reproducirDialogo(data.dialogo, 0);
-      }
+      const guion: LineaPodcast[] =
+        data?.dialogo && Array.isArray(data.dialogo) && data.dialogo.length > 0
+          ? data.dialogo
+          : [
+              {
+                locutor: 'Sofia',
+                texto: `Bienvenidos a VellumHub Podcast. Hoy analizamos ${titulo}, de ${autor}.`,
+              },
+              {
+                locutor: 'Mateo',
+                texto: `Un libro clave en ${subcategoria}. ${sinopsis}`,
+              },
+            ];
+
+      setDialogo(guion);
+      activoRef.current = true;
+      setReproduciendo(true);
+      reproducirDialogo(guion, 0);
+    } catch {
+      const respaldo: LineaPodcast[] = [
+        {
+          locutor: 'Sofia',
+          texto: `Bienvenidos a VellumHub Podcast. Hoy comentamos la obra ${titulo}, escrita por ${autor}.`,
+        },
+        {
+          locutor: 'Mateo',
+          texto: `${sinopsis}`,
+        },
+      ];
+      setDialogo(respaldo);
+      activoRef.current = true;
+      setReproduciendo(true);
+      reproducirDialogo(respaldo, 0);
     } finally {
       setCargando(false);
     }

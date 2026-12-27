@@ -184,31 +184,32 @@ Devuelve ÚNICAMENTE un JSON válido sin bloques markdown en idioma "${idioma}" 
           '¡Hola! Soy tu guía de VellumHub. Haz clic en "Publicar mi Libro Gratis" para subir tu obra y ganar el 80% de regalías, o explora el catálogo global.',
       });
     }
+    const url = [
+      'https://generativelanguage.',
+      'googleapis.com',
+      '/v1beta/models/gemini-2.5-flash:generateContent?key=',
+      apiKey,
+    ].join('');
 
-    const geminiRes = await fetch(
-      `https://googleapis.com{apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-        }),
-      }
-    );
+    const geminiRes = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+       generationConfig: { responseMimeType: 'application/json' }
+      }),
+    });
 
     const data = await geminiRes.json();
     const textoIA = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
-    if (accion === 'marketing_autor' || accion === 'podcast_libro' || accion === 'quiz_mentor') {
-      
-         } else if (accion === 'seo_autor') {
-      prompt = `Eres un especialista en SEO editorial y posicionamiento en Amazon KDP y Google. Analiza el libro "${libro.titulo}" de ${libro.autor || 'Autor'} (Categoría: ${libro.categoria} - ${libro.subcategoria}, Idioma: ${libro.idiomaObra}). Sinopsis: "${libro.sinopsis || ''}".
-Devuelve ÚNICAMENTE un JSON válido sin bloques markdown en idioma "${idioma}" con esta estructura:
-{
-  "keywords": ["palabra clave 1", "palabra clave 2", "palabra clave 3", "palabra clave 4", "palabra clave 5", "palabra clave 6", "palabra clave 7"],
-  "metaDescripcion": "Descripción SEO persuasiva de máximo 150 caracteres para aparecer en Google",
-  "publicoObjetivo": "Ej. Profesionales, emprendedores y estudiantes universitarios"
-}`;  const limpio = textoIA.replace(/```json|```/g, '').trim();
+    if (
+      accion === 'marketing_autor' ||
+      accion === 'podcast_libro' ||
+      accion === 'quiz_mentor' ||
+      accion === 'traducir_obra' ||
+      accion === 'seo_autor'
+    ) {
+      const limpio = textoIA.replace(/```json|```/g, '').trim();
       const parsed = JSON.parse(limpio);
       return NextResponse.json(parsed);
     }
@@ -216,7 +217,8 @@ Devuelve ÚNICAMENTE un JSON válido sin bloques markdown en idioma "${idioma}" 
     return NextResponse.json({
       respuesta: textoIA || 'No se pudo generar la respuesta en este momento.',
     });
-  } catch {
+  } catch (error) {
+    console.error('Error en /api/ia:', error);
     return NextResponse.json(
       { respuesta: 'Ocurrió un error al consultar la IA.' },
       { status: 500 }

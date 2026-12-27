@@ -5,6 +5,7 @@ import { Quote } from 'lucide-react';
 import TarjetaCitaModal from './TarjetaCitaModal';
 import { Award } from 'lucide-react';
 import MentorCertificadoModal from './MentorCertificadoModal';
+import ChatContextualLibro from './ChatContextualLibro';
 import {
   X,
   Type,
@@ -84,13 +85,20 @@ const [abrirMentor, setAbrirMentor] = useState<boolean>(false);
     mono: 'font-mono',
   };
 
-  const parrafos = contenido
+    const parrafos = contenido
     .split(/\n+/)
     .map((p) => p.trim())
     .filter((p) => p.length > 0);
+
+  const indiceAproximado = Math.floor((progreso / 100) * contenido.length);
+  const contextoCercano = contenido.slice(
+    Math.max(0, indiceAproximado - 2000),
+    Math.min(contenido.length, indiceAproximado + 4000)
+  );
+
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col ${estilosTema[tema].fondo} ${estilosTema[tema].texto} transition-colors duration-300 select-none`}
+      className={`fixed inset-0 z-60 flex flex-col ${estilosTema[tema].fondo} ${estilosTema[tema].texto} transition-colors duration-300`}
       onContextMenu={(e) => e.preventDefault()}
          onMouseUp={() => {
      const sel = window.getSelection()?.toString().trim() || '';
@@ -324,6 +332,13 @@ const [abrirMentor, setAbrirMentor] = useState<boolean>(false);
           onCerrar={() => setCitaParaTarjeta(null)}
         />
       )}
+            <ChatContextualLibro
+        tituloLibro={titulo}
+        autor={autor}
+        textoPaginaActual={contextoCercano}
+        textoSeleccionadoExterno={textoSeleccionado}
+        onLimpiarSeleccion={() => setTextoSeleccionado('')}
+      />
     </div>
   );
 }
