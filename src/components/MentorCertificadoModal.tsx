@@ -165,7 +165,8 @@ export default function MentorCertificadoModal({
 
     ctx.fillStyle = '#B45309';
     ctx.font = 'bold 20px sans-serif';
-       ctx.fillText(`Verifica en: https://vellumhubooks.com{codigoCert}`, w / 2, 925);
+    const urlTexto = ['Verifica en: https://vellumhubooks.com', '/verificar/', codigoCert].join('');
+ctx.fillText(urlTexto, w / 2, 925);
     setCertificadoUrl(canvas.toDataURL('image/png'));
   }, [evaluado, puntaje, nombreLector, titulo, autor, codigoCert]);
 
@@ -194,15 +195,16 @@ export default function MentorCertificadoModal({
   const registrarYAbrirLinkedIn = async () => {
     await guardarEnSupabase();
     const hoy = new Date();
-       const certUrl = `https://vellumhubooks.com{codigoCert}`;
-    const linkedinUrl =
-      'https://linkedin.com' +
-      `&name=${encodeURIComponent(`Dominio y Lectura: ${titulo}`)}` +
-      `&organizationName=${encodeURIComponent('VellumHub')}` +
-      `&issueYear=${hoy.getFullYear()}` +
-      `&issueMonth=${hoy.getMonth() + 1}` +
-      `&certUrl=${encodeURIComponent(certUrl)}` +
-      `&certId=${encodeURIComponent(codigoCert)}`;
+       const certUrl = ['https://vellumhubooks.com', '/verificar/', codigoCert].join('');
+const linkedinBase = ['https://linkedin.com', '/profile/add?startTask=CERTIFICATION_NAME'].join('');
+const linkedinUrl =
+  linkedinBase +
+  `&name=${encodeURIComponent(`Dominio y Lectura: ${titulo}`)}` +
+  `&organizationName=${encodeURIComponent('VellumHub')}` +
+  `&issueYear=${hoy.getFullYear()}` +
+  `&issueMonth=${hoy.getMonth() + 1}` +
+  `&certUrl=${encodeURIComponent(certUrl)}` +
+  `&certId=${encodeURIComponent(codigoCert)}`;
 
     window.open(linkedinUrl, '_blank', 'noopener,noreferrer');
   };
