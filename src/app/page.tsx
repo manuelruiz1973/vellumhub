@@ -1014,15 +1014,16 @@ if (paquetesData) setPaquetesLibros(paquetesData);
           </div>
         </div>
       )}
-      {libroLeyendo && (
-        <LectorInmersivo
-          titulo={libroLeyendo.titulo}
-          autor={libroLeyendo.autor}
-          contenido={libroLeyendo.sinopsis[idioma]}
-          idioma={idioma}
-          onCerrar={() => setLibroLeyendo(null)}
-        />
-      )}
+              {libroLeyendo && (
+          <LectorInmersivo
+            titulo={libroLeyendo.titulo}
+            autor={libroLeyendo.autor}
+            contenido={libroLeyendo.sinopsis[idioma]}
+            idioma={idioma}
+            identificadorLector="Lector Verificado VellumHub"
+            onCerrar={() => setLibroLeyendo(null)}
+          />
+        )}
       <AsistenteIA idioma={idioma} />
        <LectorMuestraGratis
         isOpen={!!libroMuestra}

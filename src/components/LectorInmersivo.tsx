@@ -25,6 +25,7 @@ interface LectorInmersivoProps {
   autor: string;
   contenido: string;
   idioma?: Idioma;
+  identificadorLector?: string;
   onCerrar: () => void;
 }
 
@@ -36,6 +37,7 @@ export default function LectorInmersivo({
   autor,
   contenido,
   idioma = 'es',
+  identificadorLector = 'Lector Verificado VellumHub',
   onCerrar,
 }: LectorInmersivoProps) {
   const [tema, setTema] = useState<TemaLectura>('sepia');
@@ -145,19 +147,39 @@ const [abrirMentor, setAbrirMentor] = useState<boolean>(false);
       setTraduciendoBloque(false);
     }
   };
-  return (
+    const manejarCopiadoProtegido = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    const seleccion = window.getSelection()?.toString() || '';
+    if (seleccion.length > 80) {
+      e.preventDefault();
+      const sello = `\n\n[Copia con licencia personal de ${identificadorLector} • VellumHub (vellumhubooks.com) - Prohibida su redistribución]`;
+      e.clipboardData.setData('text/plain', seleccion + sello);
+    }
+  };
+    return (
     <div
-      className={`fixed inset-0 z-60 flex flex-col ${estilosTema[tema].fondo} ${estilosTema[tema].texto} transition-colors duration-300`}
+      className={`fixed inset-0 z-[60] flex flex-col ${estilosTema[tema].fondo} ${estilosTema[tema].texto} transition-colors duration-300`}
       onContextMenu={(e) => e.preventDefault()}
-         onMouseUp={() => {
-     const sel = window.getSelection()?.toString().trim() || '';
-     setTextoSeleccionado(sel.length >= 10 ? sel : '');
-   }}
-   onTouchEnd={() => {
-     const sel = window.getSelection()?.toString().trim() || '';
-     setTextoSeleccionado(sel.length >= 10 ? sel : '');
-   }}
+      onCopy={manejarCopiadoProtegido}
+      onMouseUp={() => {
+        const sel = window.getSelection()?.toString().trim() || '';
+        setTextoSeleccionado(sel.length > 10 ? sel : '');
+      }}
+      onTouchEnd={() => {
+        const sel = window.getSelection()?.toString().trim() || '';
+        setTextoSeleccionado(sel.length > 10 ? sel : '');
+      }}
     >
+      {/* Marca de agua forense invisible por sesión */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[65] overflow-hidden select-none opacity-[0.025] flex flex-wrap gap-16 p-8 rotate-[-18deg] scale-125"
+      >
+        {Array.from({ length: 18 }).map((_, i) => (
+          <span key={i} className="text-xs font-mono whitespace-nowrap">
+            {identificadorLector} • VELLUMHUB PROTECTED
+          </span>
+        ))}
+      </div>
       {/* Barra Superior de Herramientas */}
       <header
         className={`px-4 sm:px-8 py-3 border-b ${estilosTema[tema].barra} flex flex-wrap items-center justify-between gap-3 shadow-xs`}
