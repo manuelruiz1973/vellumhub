@@ -83,6 +83,23 @@ export default function AdminPanelPage() {
         prev.map((v) => (v.id === id ? { ...v, estado: 'pagado' } : v))
       );
     }
+  
+    const ventaAprobada = ventas.find((item) => item.id === id);
+    if (ventaAprobada?.comprador_email) {
+      fetch('/api/notificar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tipo: 'comprobante_compra',
+          destinatario: ventaAprobada.comprador_email,
+          datos: {
+            tituloLibro: ventaAprobada.libro_titulo,
+            monto: ventaAprobada.monto_usd || 15,
+          },
+        }),
+      }).catch(() => {});
+    } // <--- Esta es la llave que faltaba para cerrar el if
+
     setProcesandoId(null);
   };
 
@@ -94,7 +111,6 @@ export default function AdminPanelPage() {
 
   const ventasPagadas = ventas.filter((v) => v.estado === 'pagado');
   const ventasPendientes = ventas.filter((v) => v.estado === 'pendiente');
-
   const ingresosBrutosUSD = ventasPagadas.reduce((acc, v) => acc + Number(v.monto_usd || 0), 0);
   const comisionVellumHubUSD = ventasPagadas.reduce(
     (acc, v) => acc + Number(v.comision_plataforma_usd || 0),
@@ -332,6 +348,6 @@ export default function AdminPanelPage() {
         </div>
         <PanelLiquidacionesAdmin />
       </main>
-    </div>
-  );
-}
+      </div>
+    );
+  }

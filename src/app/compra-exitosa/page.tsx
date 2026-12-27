@@ -28,7 +28,7 @@ function ContenidoCompraExitosa() {
 
       const { data: venta } = await supabase
         .from('ventas')
-     .select('libro_id, libro_titulo, estado, monto')
+    .select('libro_id, libro_titulo, estado, monto, comprador_email')
         .eq('id', ventaId)
         .single();
 
@@ -73,6 +73,22 @@ function ContenidoCompraExitosa() {
             }
           } catch {}
         }
+             const correoEnviado = sessionStorage.getItem(`vh_mail_${ventaId}`);
+     if (venta.comprador_email && !correoEnviado) {
+       sessionStorage.setItem(`vh_mail_${ventaId}`, '1');
+       fetch('/api/notificar', {
+         method: 'POST',
+         headers: { 'Content-Type': 'application/json' },
+         body: JSON.stringify({
+           tipo: 'comprobante_compra',
+           destinatario: venta.comprador_email,
+           datos: {
+             tituloLibro: venta.libro_titulo,
+             monto: venta.monto || 15,
+           },
+         }),
+       }).catch(() => {});
+     }
           const { data: libro } = await supabase
             .from('libros')
             .select('autor, sinopsis, capitulo_muestra, manuscrito_url')

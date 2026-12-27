@@ -54,6 +54,23 @@ export default function PanelLiquidacionesAdmin() {
         .eq('id', id);
 
       if (!error) {
+           const solicitudActual = solicitudes.find((s) => s.id === id);
+        if (solicitudActual?.autor_email) {
+          fetch('/api/notificar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              tipo: 'liquidacion_pagada',
+              destinatario: solicitudActual.autor_email,
+              datos: {
+                nombreAutor: solicitudActual.autor_nombre,
+                monto: solicitudActual.monto_solicitado,
+                metodo: solicitudActual.metodo_retiro,
+                operacion: nroOperacion.trim(),
+              },
+            }),
+          }).catch(() => {});
+        }
         setSolicitudes((prev) =>
           prev.map((s) =>
             s.id === id
