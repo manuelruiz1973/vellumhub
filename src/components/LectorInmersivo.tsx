@@ -95,7 +95,56 @@ const [abrirMentor, setAbrirMentor] = useState<boolean>(false);
     Math.max(0, indiceAproximado - 2000),
     Math.min(contenido.length, indiceAproximado + 4000)
   );
+  const PARRAFOS_POR_SECCION = 25;
+  const [idiomaLectura, setIdiomaLectura] = useState<'Original' | 'Español' | 'Inglés' | 'Portugués'>('Original');
+  const [traduciendoBloque, setTraduciendoBloque] = useState(false);
+  const [seccionTraduccion, setSeccionTraduccion] = useState(0);
+  const [cacheTraducciones, setCacheTraducciones] = useState<Record<string, string>>({});
 
+  const totalSecciones = Math.max(1, Math.ceil(parrafos.length / PARRAFOS_POR_SECCION));
+
+  const traducirSeccion = async (
+    nuevoIdioma: 'Original' | 'Español' | 'Inglés' | 'Portugués',
+    indiceSeccion: number
+  ) => {
+    setIdiomaLectura(nuevoIdioma);
+    setSeccionTraduccion(indiceSeccion);
+    if (nuevoIdioma === 'Original') return;
+
+    const claveCache = `${nuevoIdioma}-seccion-${indiceSeccion}`;
+    if (cacheTraducciones[claveCache]) return;
+
+    const inicio = indiceSeccion * PARRAFOS_POR_SECCION;
+    const fragmentoAEnviar = parrafos.slice(inicio, inicio + PARRAFOS_POR_SECCION).join('\n\n');
+    if (!fragmentoAEnviar.trim()) return;
+
+    setTraduciendoBloque(true);
+    try {
+      const res = await fetch('/api/ia', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accion: 'traducir_bloque_lector',
+          libro: {
+            tituloLibro: titulo,
+            textoBloque: fragmentoAEnviar,
+            idiomaDestino: nuevoIdioma,
+          },
+        }),
+      });
+      const data = await res.json();
+      if (data.respuesta) {
+        setCacheTraducciones((prev) => ({
+          ...prev,
+          [claveCache]: data.respuesta,
+        }));
+      }
+    } catch (e) {
+      console.error('Error traduciendo sección:', e);
+    } finally {
+      setTraduciendoBloque(false);
+    }
+  };
   return (
     <div
       className={`fixed inset-0 z-60 flex flex-col ${estilosTema[tema].fondo} ${estilosTema[tema].texto} transition-colors duration-300`}
@@ -216,7 +265,26 @@ const [abrirMentor, setAbrirMentor] = useState<boolean>(false);
             <Headphones className="w-3.5 h-3.5" />
             <span className="hidden md:inline">Narrador IA</span>
           </button>
-
+          {/* Selector de Traducción por Secciones (~5 páginas) */}
+          <select
+            value={idiomaLectura}
+            onChange={(e) => {
+              const idiomaElegido = e.target.value as 'Original' | 'Español' | 'Inglés' | 'Portugués';
+              const seccionActual = Math.min(
+                totalSecciones - 1,
+                Math.floor((progreso / 100) * totalSecciones)
+              );
+              traducirSeccion(idiomaElegido, seccionActual);
+            }}
+            disabled={traduciendoBloque}
+            className="rounded-lg border border-current/20 bg-transparent px-2.5 py-1.5 text-xs font-bold focus:outline-none cursor-pointer"
+            title="Traducir sección actual (~5 páginas) con IA"
+          >
+            <option value="Original" className="text-slate-900">🌐 Original</option>
+            <option value="Español" className="text-slate-900">🇪🇸 Español</option>
+            <option value="Inglés" className="text-slate-900">🇺🇸 English</option>
+            <option value="Portugués" className="text-slate-900">🇧🇷 Português</option>
+          </select>
           {/* Marcador */}
           <button
             type="button"
@@ -278,11 +346,70 @@ const [abrirMentor, setAbrirMentor] = useState<boolean>(false);
             <p className="text-sm opacity-75 mt-1 font-sans">Por {autor}</p>
           </div>
 
-          {parrafos.map((parrafo, idx) => (
-            <p key={idx} className="text-justify">
-              {parrafo}
-            </p>
-          ))}
+                  {traduciendoBloque ? (
+            <div className="py-16 text-center text-sm opacity-75 animate-pulse font-sans">
+              Traduciendo sección {seccionTraduccion + 1} de {totalSecciones} al {idiomaLectura} con IA...
+            </div>
+          ) : idiomaLectura !== 'Original' ? (
+            (() => {
+              const textoTraducido = cacheTraducciones[`${idiomaLectura}-seccion-${seccionTraduccion}`];
+              const inicio = seccionTraduccion * PARRAFOS_POR_SECCION;
+              const parrafosMostrar = textoTraducido
+                ? textoTraducido.split(/\n+/)
+                : parrafos.slice(inicio, inicio + PARRAFOS_POR_SECCION);
+
+              return (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-500/15 px-3 py-2 text-xs font-sans text-amber-600 dark:text-amber-400">
+                    <span>
+                      Traducción IA ({idiomaLectura}) • Bloque {seccionTraduccion + 1} de {totalSecciones} (~5 págs.)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => traducirSeccion('Original', seccionTraduccion)}
+                      className="font-bold underline"
+                    >
+                      Ver original
+                    </button>
+                  </div>
+
+                  {parrafosMostrar.map((parrafo, idx) => (
+                    <p key={idx} className="text-justify">
+                      {parrafo}
+                    </p>
+                  ))}
+
+                  <div className="flex items-center justify-between border-t border-current/15 pt-6 text-xs font-sans">
+                    <button
+                      type="button"
+                      disabled={seccionTraduccion === 0}
+                      onClick={() => traducirSeccion(idiomaLectura, seccionTraduccion - 1)}
+                      className="rounded-lg border border-current/20 px-4 py-2 font-semibold disabled:opacity-40 hover:bg-black/5"
+                    >
+                      ← Bloque anterior
+                    </button>
+                    <span className="opacity-70">
+                      Sección {seccionTraduccion + 1} / {totalSecciones}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={seccionTraduccion >= totalSecciones - 1}
+                      onClick={() => traducirSeccion(idiomaLectura, seccionTraduccion + 1)}
+                      className="rounded-lg bg-amber-500 px-4 py-2 font-bold text-[#0B192C] disabled:opacity-40 hover:bg-amber-400"
+                    >
+                      Siguiente bloque (~5 págs.) →
+                    </button>
+                  </div>
+                </>
+              );
+            })()
+          ) : (
+            parrafos.map((parrafo, idx) => (
+              <p key={idx} className="text-justify">
+                {parrafo}
+              </p>
+            ))
+          )}
 
           <div className="pt-10 pb-6 text-center text-xs opacity-60 font-sans">
             — Fin del fragmento disponible • Progreso: {progreso}% —

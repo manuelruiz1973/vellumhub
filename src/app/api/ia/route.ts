@@ -63,11 +63,20 @@ Devuelve ÚNICAMENTE un JSON válido sin bloques markdown con estas 3 claves exa
 Devuelve ÚNICAMENTE un JSON válido sin bloques markdown en idioma "${idioma}" con esta estructura:
 {
   "keywords": ["palabra clave 1", "palabra clave 2", "palabra clave 3", "palabra clave 4", "palabra clave 5", "palabra clave 6", "palabra clave 7"],
-  "metaDescripcion": "Descripción SEO persuasiva de máximo 150 caracteres para aparecer en Google",
-  "publicoObjetivo": "Ej. Profesionales, emprendedores y estudiantes universitarios"
-}`;
-} else {
-      prompt = `Eres el Asistente Oficial de VellumHub, una plataforma global de autopublicación donde los autores ganan el 80% de regalías y los lectores compran eBooks con tarjeta global o Yape/Plin (+51 904 017 098). Responde de forma amable, clara y breve (máximo 70 palabras) en idioma "${idioma}" a esta consulta del usuario: "${mensaje}".`;
+       "metaDescripcion": "Descripción SEO persuasiva de máximo 150 caracteres para aparecer en Google",
+      "publicoObjetivo": "Ej. Profesionales, emprendedores y estudiantes universitarios"
+    }`;
+    } else if (accion === 'traducir_bloque_lector') {
+      prompt = `Eres un traductor editorial profesional. Traduce el siguiente fragmento del libro "${libro?.tituloLibro || 'Obra'}" al idioma ${libro?.idiomaDestino}.
+Reglas estrictas:
+1. Mantén exactamente los saltos de párrafo originales (\n\n).
+2. Conserva el tono literario o terminología técnica según corresponda.
+3. Devuelve ÚNICAMENTE el texto traducido, sin introducciones, comillas ni comentarios adicionales.
+
+TEXTO A TRADUCIR:
+${libro?.textoBloque}`;
+    } else {
+      prompt = `Eres el Asistente Oficial de VellumHub, una plataforma global de autopublicación donde los autores ganan el 80% de regalías. Responde de manera amable, clara y útil en idioma "${idioma}".`;
     }
 
     if (!apiKey) {
