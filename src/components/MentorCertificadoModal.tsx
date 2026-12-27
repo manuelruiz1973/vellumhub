@@ -116,27 +116,45 @@ export default function MentorCertificadoModal({
     ctx.font = '26px sans-serif';
     ctx.fillText('Se otorga el presente reconocimiento oficial a:', w / 2, 325);
 
-    // Nombre del Lector
+       // Nombre del Lector (con ajuste automático de ancho)
     ctx.fillStyle = '#0B192C';
-    ctx.font = 'italic bold 64px Georgia, serif';
-    ctx.fillText(nombreLector.trim().toUpperCase(), w / 2, 415);
+    ctx.font = 'italic bold 58px Georgia, serif';
+    ctx.fillText(nombreLector.trim().toUpperCase(), w / 2, 415, w - 220);
 
     ctx.fillStyle = '#D97706';
     ctx.fillRect(w / 2 - 260, 442, 520, 4);
 
     // Detalle de la obra aprobada
     ctx.fillStyle = '#334155';
-    ctx.font = '26px sans-serif';
-    ctx.fillText('Por haber completado la lectura y aprobado la evaluación del Mentor IA sobre la obra:', w / 2, 515);
+    ctx.font = '25px sans-serif';
+    ctx.fillText('Por haber completado la lectura y aprobado la evaluación del Mentor IA sobre la obra:', w / 2, 510, w - 200);
 
+    // Título del libro dividido automáticamente en 2 líneas si es largo
     ctx.fillStyle = '#0B192C';
-    ctx.font = 'bold 40px Georgia, serif';
-    ctx.fillText(`"${titulo}"`, w / 2, 585);
+    ctx.font = 'bold 34px Georgia, serif';
+    const palabras = `"${titulo}"`.split(' ');
+    const lineasTitulo: string[] = [];
+    let lineaActual = '';
 
+    for (const palabra of palabras) {
+      const prueba = lineaActual ? `${lineaActual} ${palabra}` : palabra;
+      if (ctx.measureText(prueba).width > w - 260 && lineaActual) {
+        lineasTitulo.push(lineaActual);
+        lineaActual = palabra;
+      } else {
+        lineaActual = prueba;
+      }
+    }
+    if (lineaActual) lineasTitulo.push(lineaActual);
+
+    lineasTitulo.slice(0, 2).forEach((linea, idx) => {
+      ctx.fillText(linea, w / 2, 575 + idx * 44, w - 220);
+    });
+
+    const offsetAutor = lineasTitulo.length > 1 ? 668 : 635;
     ctx.fillStyle = '#475569';
-    ctx.font = '26px sans-serif';
-    ctx.fillText(`Autor: ${autor}`, w / 2, 640);
-
+    ctx.font = '24px sans-serif';
+    ctx.fillText(`Autor: ${autor}`, w / 2, offsetAutor, w - 220);
     // Firmas y fecha
     const fechaHoy = new Date().toLocaleDateString('es-PE', {
       year: 'numeric',
