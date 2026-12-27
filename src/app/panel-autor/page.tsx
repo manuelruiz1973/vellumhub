@@ -7,6 +7,7 @@ import EditorPerfilAutor from '@/components/EditorPerfilAutor';
 import PanelLeadsYSeguidores from '@/components/PanelLeadsYSeguidores';
 import GestorPromocionesAutor from '@/components/GestorPromocionesAutor';
 import PanelEstadisticasVentas from '@/components/PanelEstadisticasVentas';
+import AnaliticasRetencionAutor from '@/components/AnaliticasRetencionAutor';
 
 import {
   BookOpen,
@@ -247,6 +248,7 @@ export default function PanelAutorPage() {
     <div className="mt-10">
         <div className="mt-8">
   <PanelEstadisticasVentas />
+  <AnaliticasRetencionAutor />
 </div>
       <EditorPerfilAutor />
     </div>
