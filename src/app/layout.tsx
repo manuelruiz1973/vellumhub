@@ -84,7 +84,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </li>
               </ul>
               <p className="text-[11px] text-slate-500 pt-2">
-                © {new Date().getFullYear()} VellumHub (vellumhubooks.com). Todos los derechos reservados.
+              © 2026 VellumHub (vellumhubooks.com). Todos los derechos reservados.
               </p>
             </div>
           </div>
