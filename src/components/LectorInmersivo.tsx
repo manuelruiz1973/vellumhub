@@ -6,6 +6,7 @@ import TarjetaCitaModal from './TarjetaCitaModal';
 import { Award } from 'lucide-react';
 import MentorCertificadoModal from './MentorCertificadoModal';
 import ChatContextualLibro from './ChatContextualLibro';
+import { supabase } from '@/lib/supabase';
 import {
   X,
   Type,
@@ -154,6 +155,21 @@ const [abrirMentor, setAbrirMentor] = useState<boolean>(false);
       const sello = `\n\n[Copia con licencia personal de ${identificadorLector} • VellumHub (vellumhubooks.com) - Prohibida su redistribución]`;
       e.clipboardData.setData('text/plain', seleccion + sello);
     }
+  };
+    const inicioLecturaRef = useRef<number>(Date.now());
+
+  const cerrarYRegistrarAnalitica = async () => {
+    const segundosLeidos = Math.max(1, Math.round((Date.now() - inicioLecturaRef.current) / 1000));
+    if (segundosLeidos >= 5 || progreso > 0) {
+      await supabase.from('analiticas_lectura').insert({
+        titulo_libro: titulo,
+        autor_libro: autor,
+        progreso_maximo: progreso,
+        segundos_leidos: segundosLeidos,
+        cita_subrayada: textoSeleccionado || null,
+      });
+    }
+    onCerrar();
   };
     return (
     <div
@@ -324,12 +340,12 @@ const [abrirMentor, setAbrirMentor] = useState<boolean>(false);
           </button>
 
           {/* Cerrar Lector */}
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="p-2 rounded-lg bg-red-500/15 text-red-600 hover:bg-red-500/25 transition"
-            title="Cerrar lector"
-          >
+            <button
+    type="button"
+    onClick={cerrarYRegistrarAnalitica}
+    className="p-2 rounded-lg bg-red-500/15 text-red-600 hover:bg-red-500/25 transition"
+    title="Cerrar lector"
+  >
             <X className="w-4 h-4" />
           </button>
         </div>
