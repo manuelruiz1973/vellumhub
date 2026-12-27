@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import PanelLiquidacionesAdmin from '@/components/PanelLiquidacionesAdmin';
 import Link from 'next/link';
 import {
   ShieldCheck,
@@ -329,6 +330,7 @@ export default function AdminPanelPage() {
             </div>
           )}
         </div>
+        <PanelLiquidacionesAdmin />
       </main>
     </div>
   );

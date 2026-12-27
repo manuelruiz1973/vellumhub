@@ -44,6 +44,13 @@ export default function PanelEstadisticasVentas() {
   const [ventas, setVentas] = useState<VentaRegistro[]>([]);
   const [filtroEstado, setFiltroEstado] = useState<'todas' | 'confirmadas'>('todas');
   const [cargando, setCargando] = useState(true);
+const [autorEmail, setAutorEmail] = useState('');
+const [autorNombre, setAutorNombre] = useState('');
+const [retirosPrevios, setRetirosPrevios] = useState<any[]>([]);
+const [abrirModalRetiro, setAbrirModalRetiro] = useState(false);
+const [metodoRetiro, setMetodoRetiro] = useState('Yape / Plin (Perú)');
+const [datosCuenta, setDatosCuenta] = useState('');
+const [enviandoRetiro, setEnviandoRetiro] = useState(false);
 
   useEffect(() => {
     cargarVentasAutor();
@@ -67,7 +74,17 @@ export default function PanelEstadisticasVentas() {
         .maybeSingle();
 
       const nombreAutor = perfil?.nombre_publico || user.user_metadata?.full_name || '';
+setAutorEmail(user.email || '');
+setAutorNombre(nombreAutor || user.email || 'Autor VellumHub');
 
+if (user.email) {
+  const { data: listaRetiros } = await supabase
+    .from('solicitudes_retiro')
+    .select('*')
+    .eq('autor_email', user.email)
+    .order('created_at', { ascending: false });
+  if (listaRetiros) setRetirosPrevios(listaRetiros);
+}
       const { data: misLibros } = await supabase
         .from('libros')
         .select('titulo')
@@ -106,16 +123,25 @@ export default function PanelEstadisticasVentas() {
     filtroEstado === 'confirmadas'
       ? ventas.filter((v) => v.estado === 'pagado' || v.estado === 'completado' || v.estado === 'approved')
       : ventas;
-
   const totalBrutoUSD = ventasActivas.reduce((acc, v) => acc + Number(v.monto_usd || 0), 0);
   const totalRegaliasUSD = ventasActivas.reduce(
     (acc, v) => acc + Number(v.regalia_autor_usd || Number(v.monto_usd || 0) * 0.8),
     0
   );
+
+  const montoYaRetiradoOPendiente = retirosPrevios
+    .filter((r) => r.estado !== 'rechazado')
+    .reduce((acc, r) => acc + Number(r.monto_solicitado || 0), 0);
+
+  const saldoDisponibleUSD = Math.max(
+    0,
+    Number((totalRegaliasUSD - montoYaRetiradoOPendiente).toFixed(2))
+  );
+
   const ticketPromedioUSD =
     ventasActivas.length > 0 ? totalBrutoUSD / ventasActivas.length : 0;
 
-  // Agrupar últimos 6 meses para el gráfico de barras
+      // Agrupar últimos 6 meses para el gráfico de barras
   const datosMensuales: DatoMensual[] = (() => {
     const mesesNombres = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
     const hoy = new Date();
@@ -211,20 +237,31 @@ export default function PanelEstadisticasVentas() {
           <>
             {/* 4 Tarjetas KPI */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4">
+                         <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 flex flex-col justify-between">
+              <div>
                 <div className="flex items-center justify-between text-slate-500 mb-1">
                   <span className="text-[11px] font-bold uppercase tracking-wider">
-                    Tus Regalías (80%)
+                    Disponible para Retiro (80%)
                   </span>
                   <DollarSign className="w-4 h-4 text-emerald-600" />
                 </div>
                 <p className="text-2xl font-extrabold text-emerald-700">
-                  ${totalRegaliasUSD.toFixed(2)} <span className="text-xs font-semibold">USD</span>
+                  ${saldoDisponibleUSD.toFixed(2)} <span className="text-xs font-semibold">USD</span>
                 </p>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  ≈ S/ {(totalRegaliasUSD * 3.75).toFixed(2)} PEN
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  ≈ S/ {(saldoDisponibleUSD * 3.75).toFixed(2)} PEN (Total ganado: ${totalRegaliasUSD.toFixed(2)})
                 </p>
               </div>
+
+              <button
+                type="button"
+                disabled={saldoDisponibleUSD < 10}
+                onClick={() => setAbrirModalRetiro(true)}
+                className="mt-3 w-full bg-[#0B192C] hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-amber-400 font-bold py-2 px-3 rounded-lg text-[11px] transition"
+              >
+                {saldoDisponibleUSD >= 10 ? 'Solicitar Liquidación Ahora →' : 'Mínimo de retiro: $10.00 USD'}
+              </button>
+            </div>
 
               <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4">
                 <div className="flex items-center justify-between text-slate-500 mb-1">
