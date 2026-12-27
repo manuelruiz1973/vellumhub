@@ -8,6 +8,7 @@ import ResenasLibro from '@/components/ResenasLibro';
 import React, { useState, useMemo, useEffect } from 'react';
 import PodcastLibroIA from '@/components/PodcastLibroIA';
 import LectorMuestraGratis from '@/components/LectorMuestraGratis';
+import VitrinaCrowdfundingEditorial from '@/components/VitrinaCrowdfundingEditorial';
 import {
   BookOpen,
   Search,
@@ -725,6 +726,7 @@ if (paquetesData) setPaquetesLibros(paquetesData);
             </div>
           </section>
         )}
+        <VitrinaCrowdfundingEditorial />
         <section className="mt-16 bg-[#0B192C] rounded-3xl p-8 sm:p-12 text-white flex flex-col lg:flex-row items-center justify-between gap-8">
           <div className="max-w-2xl">
             <h3 className="text-2xl sm:text-3xl font-bold">{t.royaltyBanner}</h3>
