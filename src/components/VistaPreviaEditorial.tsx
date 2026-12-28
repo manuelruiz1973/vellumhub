@@ -101,31 +101,29 @@ export default function VistaPreviaEditorial({
               className={`w-full h-full object-cover ${portadaPreview ? 'opacity-100' : 'opacity-85'}`}
             />
             {/* Solo muestra textos superpuestos si el autor aún no ha subido/generado portada */}
-            {!portadaPreview && (
-              <div className="absolute inset-0 bg-gradient-to-b from-[#0B192C]/80 via-black/30 to-[#0B192C]/95 flex flex-col justify-between p-5 text-white">
-                <div>
-                  <span className="inline-block bg-amber-500 text-[#0B192C] text-[9px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded">
-                    {idiomaObra}
-                  </span>
-                  <p className="text-[10px] uppercase tracking-widest text-amber-300 font-bold mt-2">
-                    {subcategoria}
-                  </p>
-                  <h3 className="text-lg font-serif font-extrabold leading-snug mt-1.5 drop-shadow">
-                    {tituloMostrar}
-                  </h3>
-                </div>
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0B192C]/75 via-black/25 to-[#0B192C]/90 flex flex-col justify-between p-5 text-white">
+          <div>
+            <span className="inline-block bg-amber-500 text-[#0B192C] text-[9px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded">
+              {idiomaObra}
+            </span>
+            <p className="text-[10px] uppercase tracking-widest text-amber-300 font-bold mt-2">
+              {subcategoria}
+            </p>
+            <h3 className="text-lg font-serif font-extrabold leading-snug mt-1.5 drop-shadow">
+              {tituloMostrar}
+            </h3>
+          </div>
 
-                <div className="border-t border-amber-400/40 pt-3">
-                  <p className="text-[10px] uppercase tracking-wider text-slate-300">Escrito por</p>
-                  <p className="text-xs font-bold tracking-wide text-amber-300 uppercase mt-0.5">
-                    {autorMostrar}
-                  </p>
-                  <p className="text-[9px] text-slate-400 mt-2 tracking-widest uppercase">
-                    VellumHub Press
-                  </p>
-                </div>
-              </div>
-            )}
+          <div className="border-t border-amber-400/40 pt-3">
+            <p className="text-[10px] uppercase tracking-wider text-slate-300">Escrito por</p>
+            <p className="text-xs font-bold tracking-wide text-amber-300 uppercase mt-0.5">
+              {autorMostrar}
+            </p>
+            <p className="text-[9px] text-slate-400 mt-2 tracking-widest uppercase">
+              VellumHub Press
+            </p>
+          </div>
+        </div>
           </div>
 
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
