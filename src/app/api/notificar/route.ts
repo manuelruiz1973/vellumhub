@@ -24,20 +24,23 @@ export async function POST(req: Request) {
     let asunto = '';
     let contenidoHtml = '';
 
-    if (tipo === 'comprobante_compra') {
-      asunto = `✅ Tu acceso a "${datos.tituloLibro}" está listo — VellumHub`;
-      contenidoHtml = `
-        <h2 style="color:#0B192C;margin:0 0 12px;">¡Gracias por tu compra en VellumHub!</h2>
-        <p style="color:#334155;font-size:14px;line-height:1.6;">
-          Tu pago ha sido confirmado. Ya tienes acceso inmediato a la lectura inmersiva con IA y audio de tu obra:
-        </p>
-        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:16px;margin:16px 0;">
-          <p style="margin:0;font-weight:bold;color:#0B192C;font-size:15px;">${datos.tituloLibro}</p>
-          <p style="margin:6px 0 0;color:#64748B;font-size:13px;">Monto pagado: <strong>$${Number(datos.monto || 0).toFixed(2)} USD</strong></p>
-        </div>
-        <a href="${sitioBase}" style="display:inline-block;background:#0B192C;color:#FBBF24;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:10px;font-size:13px;">
-          Abrir mi Biblioteca en VellumHub →
-        </a>
+      if (tipo === 'comprobante_compra') {
+    const urlAcceso = datos.ventaId
+      ? `${sitioBase}/compra-exitosa?venta_id=${datos.ventaId}`
+      : sitioBase;
+    asunto = `✅ Tu acceso a "${datos.tituloLibro}" está listo — VellumHub`;
+    contenidoHtml = `
+      <h2 style="color:#0B192C;margin:0 0 12px;">¡Gracias por tu compra en VellumHub!</h2>
+      <p style="color:#334155;font-size:14px;line-height:1.6;">
+        Tu pago ha sido confirmado. Ya tienes acceso inmediato a la lectura inmersiva con IA y audio de tu obra:
+      </p>
+      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:16px;margin:16px 0;">
+        <p style="margin:0;font-weight:bold;color:#0B192C;font-size:15px;">${datos.tituloLibro}</p>
+        <p style="margin:6px 0 0;color:#64748B;font-size:13px;">Monto pagado: <strong>$${Number(datos.monto || 0).toFixed(2)} USD</strong></p>
+      </div>
+      <a href="${urlAcceso}" style="display:inline-block;background:#0B192C;color:#FBBF24;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:10px;font-size:14px;">
+        Abrir mi Biblioteca en VellumHub →
+      </a>
       `;
     } else if (tipo === 'alerta_venta_autor') {
       const regalia80 = (Number(datos.monto || 0) * 0.8).toFixed(2);

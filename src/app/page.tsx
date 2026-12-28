@@ -314,11 +314,8 @@ if (paquetesData) setPaquetesLibros(paquetesData);
         }),
       });
       const data = await res.json();
-      if (data.ok) {
-        alert(
-          '¡Pedido registrado! Envía tu constancia por WhatsApp (+51 904 017 098). En cuanto validemos el pago en nuestro panel, recibirás el libro en tu correo.'
-        );
-        setLibroSeleccionado(null);
+            if (data.ok && data.ventaId) {
+        window.location.href = `/compra-exitosa?venta_id=${data.ventaId}`;
       } else if (data.url) {
         window.location.href = data.url;
       } else {

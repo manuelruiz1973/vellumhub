@@ -92,7 +92,8 @@ export default function AdminPanelPage() {
         body: JSON.stringify({
           tipo: 'comprobante_compra',
           destinatario: ventaAprobada.comprador_email,
-          datos: {
+                   datos: {
+            ventaId: id,
             tituloLibro: ventaAprobada.libro_titulo,
             monto: ventaAprobada.monto_usd || 15,
           },
