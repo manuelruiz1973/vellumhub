@@ -200,7 +200,7 @@ const detenerAudio = () => {
 const [direccionEnvio, setDireccionEnvio] = useState('');
 const [ciudadPaisEnvio, setCiudadPaisEnvio] = useState('Lima, Perú');
   const [compradorEmail, setCompradorEmail] = useState('');
-  const [procesandoPago, setProcesandoPago] = useState<'stripe' | 'mercadopago' | null>(null);
+ const [procesandoPago, setProcesandoPago] = useState<'stripe' | 'mercadopago' | 'yape' | null>(null);
   const [autoresSlugs, setAutoresSlugs] = useState<Record<string, string>>({});
   const [libroMuestra, setLibroMuestra] = useState<any>(null);
   const [paquetesLibros, setPaquetesLibros] = useState<any[]>([]);
@@ -290,42 +290,78 @@ if (paquetesData) setPaquetesLibros(paquetesData);
     setSubcategoriaActiva('ALL');
   };
 
-  const iniciarCompra = async (metodo: 'stripe' | 'mercadopago') => {
-    if (!libroSeleccionado) return;
-    if (!compradorEmail || !compradorEmail.includes('@')) {
-      alert('Por favor ingresa un correo electrónico válido para enviarte el libro.');
-      return;
-    }
+const iniciarCompra = async (metodo: 'stripe' | 'mercadopago' | 'yape') => {
+  if (!libroSeleccionado) return;
+  if (!compradorEmail || !compradorEmail.includes('@')) {
+    alert('Por favor ingresa un correo electrónico válido para enviarte el libro.');
+    return;
+  }
 
-    setProcesandoPago(metodo);
+  setProcesandoPago(metodo);
+
+  if (metodo === 'yape') {
     try {
-      const res = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-          libroId: libroSeleccionado.id,
-          titulo: libroSeleccionado.titulo,
+      const montoFinal = Number(
+        (libroSeleccionado.precioUSD * (1 - descuentoAplicado / 100)).toFixed(2)
+      );
+
+      const { error } = await supabase.from('ventas').insert([
+        {
+          libro_id: libroSeleccionado.id,
+          libro_titulo: libroSeleccionado.titulo,
           autor: libroSeleccionado.autor,
-          precioUSD: libroSeleccionado.precioUSD,
-          descuentoPorcentaje: descuentoAplicado,
-          codigoCupon: codigoCuponInput,
-          compradorEmail,
-          metodo,
-        }),
-      });
-      const data = await res.json();
-      if (data.url) {
-        window.location.href = data.url;
-      } else {
-        alert(data.error || 'No se pudo iniciar el pago');
+          comprador_email: compradorEmail.trim(),
+          monto_usd: montoFinal,
+          metodo_pago: 'yape',
+          estado: 'pendiente',
+        },
+      ]);
+
+      if (error) {
+        alert('Error al registrar el pedido. Intenta nuevamente.');
+        return;
       }
+
+      alert(
+        '¡Pedido registrado! Envía tu constancia por WhatsApp (+51 904 017 098). En cuanto validemos el pago, recibirás el libro en tu correo.'
+      );
+      setLibroSeleccionado(null);
     } catch {
-      alert('Error de conexión al procesar el pago');
+      alert('Ocurrió un error al registrar tu pedido.');
     } finally {
       setProcesandoPago(null);
     }
-  };
-  async function validarCuponCompra() {
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        libroId: libroSeleccionado.id,
+        titulo: libroSeleccionado.titulo,
+        autor: libroSeleccionado.autor,
+        precioUSD: libroSeleccionado.precioUSD,
+        descuentoPorcentaje: descuentoAplicado,
+        codigoCupon: codigoCuponInput,
+        compradorEmail,
+        metodo,
+      }),
+    });
+    const data = await res.json();
+    if (data.url) {
+      window.location.href = data.url;
+    } else {
+      alert(data.error || 'No se pudo iniciar el pago.');
+    }
+  } catch {
+    alert('Error de conexión con la pasarela de pago.');
+  } finally {
+    setProcesandoPago(null);
+  }
+};
+    const validarCuponCompra = async () => {
     if (!codigoCuponInput.trim()) return;
     const { data } = await supabase
       .from('cupones_autores')
@@ -999,19 +1035,19 @@ if (paquetesData) setPaquetesLibros(paquetesData);
                 )}
                 {t.payGlobalBtn}
               </button>
-
               <button
-                onClick={() => iniciarCompra('mercadopago')}
+                onClick={() => iniciarCompra('yape')}
                 disabled={procesandoPago !== null}
-                className="bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#0B192C] font-bold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 text-xs sm:text-sm"
+                className="bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#0B192C] font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 text-sm shadow-sm cursor-pointer"
               >
-                {procesandoPago === 'mercadopago' ? (
+                {procesandoPago === 'yape' ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <Smartphone className="w-4 h-4" />
                 )}
                 Confirmar Pago Yape / Plin
-                            </button>
+              </button>
+
             </div>
           </div>
         </div>
