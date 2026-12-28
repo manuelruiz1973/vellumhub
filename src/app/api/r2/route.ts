@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const r2Client = new S3Client({
@@ -14,15 +14,28 @@ const r2Client = new S3Client({
 
 export async function POST(request: Request) {
   try {
-    const { fileName, fileType } = await request.json();
+    const body = await request.json();
+    const bucketName = process.env.R2_BUCKET_NAME || 'vellumhub-libros';
 
+    // 1. Generar enlace temporal de descarga para compradores
+    if (body.accion === 'download' && body.fileKey) {
+      const cleanKey = String(body.fileKey).replace(/^r2:/, '');
+      const getCommand = new GetObjectCommand({
+        Bucket: bucketName,
+        Key: cleanKey,
+        ResponseContentDisposition: `attachment; filename="${cleanKey}"`,
+      });
+      const downloadUrl = await getSignedUrl(r2Client, getCommand, { expiresIn: 3600 });
+      return NextResponse.json({ downloadUrl });
+    }
+
+    // 2. Generar enlace de subida para autores
+    const { fileName, fileType } = body;
     if (!fileName) {
       return NextResponse.json({ error: 'Falta fileName' }, { status: 400 });
     }
 
     const nombreLimpio = `${Date.now()}-${fileName.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
-    const bucketName = process.env.R2_BUCKET_NAME || 'vellumhub-libros';
-
     const command = new PutObjectCommand({
       Bucket: bucketName,
       Key: nombreLimpio,
