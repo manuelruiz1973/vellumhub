@@ -28,7 +28,7 @@ function ContenidoCompraExitosa() {
 
       const { data: venta } = await supabase
         .from('ventas')
-    .select('libro_id, libro_titulo, estado, monto, comprador_email')
+   .select('libro_id, libro_titulo, estado, monto_usd, comprador_email')
         .eq('id', ventaId)
         .single();
 
@@ -45,7 +45,7 @@ function ContenidoCompraExitosa() {
             const { codigo, expira } = JSON.parse(refGuardado);
             if (Date.now() < expira && codigo) {
               sessionStorage.setItem(`vh_comision_${ventaId}`, '1');
-              const montoVenta = Number(venta.monto || 15);
+             const montoVenta = Number(venta.monto_usd || 15);
               const comision = Number((montoVenta * 0.15).toFixed(2));
 
               await supabase.from('conversiones_afiliados').insert({
@@ -84,7 +84,7 @@ function ContenidoCompraExitosa() {
            destinatario: venta.comprador_email,
            datos: {
              tituloLibro: venta.libro_titulo,
-             monto: venta.monto || 15,
+            monto: venta.monto_usd || 15,
            },
          }),
        }).catch(() => {});
