@@ -18,6 +18,7 @@ interface GeneradorPortadaIAProps {
   categoria?: string;
   sinopsis?: string;
   onPortadaGenerada: (archivo: File, previewUrl: string) => void;
+    onEstiloCambio?: (estilo: { colorHex: string; acentoHex: string; contraste: number }) => void;
 }
 
 const ESTILOS_EDITORIALES = [
@@ -104,7 +105,8 @@ export default function GeneradorPortadaIA({
   autor,
   categoria = '',
   sinopsis = '',
-  onPortadaGenerada,
+    onPortadaGenerada,
+  onEstiloCambio,
 }: GeneradorPortadaIAProps) {
   const [estiloSeleccionado, setEstiloSeleccionado] = useState(ESTILOS_EDITORIALES[0]);
   const [colorLetra, setColorLetra] = useState(PALETA_LETRAS[0]);
@@ -120,7 +122,12 @@ const [modalAmpliado, setModalAmpliado] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  useEffect(() => {
+    useEffect(() => {
+    onEstiloCambio?.({
+      colorHex: colorLetra.hex,
+      acentoHex: colorLetra.acento,
+      contraste: oscurecerFondo,
+    });
     if (imagenBaseIA) {
       renderizarPortadaEnCanvas(imagenBaseIA);
     }

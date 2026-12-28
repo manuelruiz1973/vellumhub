@@ -158,6 +158,11 @@ export default function PublicarLibroPage() {
 const [precioImpresoUSD, setPrecioImpresoUSD] = useState('24.90');
   const [portadaFile, setPortadaFile] = useState<File | null>(null);
   const [portadaPreview, setPortadaPreview] = useState<string | null>(null);
+  const [estiloPortada, setEstiloPortada] = useState({
+  colorHex: '#FFFFFF',
+  acentoHex: '#FBBF24',
+  contraste: 0,
+});
   const [manuscritoFile, setManuscritoFile] = useState<File | null>(null);
   const [archivoNombre, setArchivoNombre] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
@@ -506,16 +511,17 @@ manuscritoFile,
   className="hidden"
                     />
                   </label>
-                            <GeneradorPortadaIA
-            titulo={titulo}
-            autor={autor}
-            categoria={categoria}
-            sinopsis={sinopsis}
-            onPortadaGenerada={(archivo, previewUrl) => {
-              setPortadaFile(archivo);
-              setPortadaPreview(previewUrl);
-            }}
-          />
+                                  <GeneradorPortadaIA
+        titulo={titulo}
+        autor={autor}
+        categoria={categoria}
+        sinopsis={sinopsis}
+        onPortadaGenerada={(archivo, previewUrl) => {
+          setPortadaFile(archivo);
+          setPortadaPreview(previewUrl);
+        }}
+        onEstiloCambio={setEstiloPortada}
+      />
                 </div>
               </div>
 
@@ -656,16 +662,19 @@ manuscritoFile,
             </form>
 
           <div className="sticky top-24">
-            <VistaPreviaEditorial
-              titulo={titulo}
-              autor={autor}
-              categoria={categoria}
-              subcategoria={subcategoria}
-              idiomaObra={idiomaObra}
-              sinopsis={sinopsis}
-                          precioUSD={precioUSD}
-            portadaPreview={portadaPreview}
-          />
+                  <VistaPreviaEditorial
+        titulo={titulo}
+        autor={autor}
+        categoria={categoria}
+        subcategoria={subcategoria}
+        idiomaObra={idiomaObra}
+        sinopsis={sinopsis}
+        precioUSD={precioUSD}
+        portadaPreview={portadaPreview}
+        colorTextoHex={estiloPortada.colorHex}
+        acentoTextoHex={estiloPortada.acentoHex}
+        contrasteFondo={estiloPortada.contraste}
+      />
         </div>
       </div>
     )}

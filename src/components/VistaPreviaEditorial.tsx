@@ -12,6 +12,9 @@ interface VistaPreviaEditorialProps {
   sinopsis: string;
   precioUSD: string;
   portadaPreview: string | null;
+  colorTextoHex?: string;
+  acentoTextoHex?: string;
+  contrasteFondo?: number;
 }
 
 type ModoVista = 'portada' | 'libro' | 'word';
@@ -23,9 +26,13 @@ export default function VistaPreviaEditorial({
   subcategoria,
   idiomaObra,
   sinopsis,
-  precioUSD,
+    precioUSD,
   portadaPreview,
+  colorTextoHex,
+  acentoTextoHex,
+  contrasteFondo,
 }: VistaPreviaEditorialProps) {
+
   const [modo, setModo] = useState<ModoVista>('portada');
   const [paginaLibro, setPaginaLibro] = useState<number>(1);
 
@@ -101,12 +108,21 @@ export default function VistaPreviaEditorial({
               className={`w-full h-full object-cover ${portadaPreview ? 'opacity-100' : 'opacity-85'}`}
             />
             {/* Solo muestra textos superpuestos si el autor aún no ha subido/generado portada */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0B192C]/75 via-black/25 to-[#0B192C]/90 flex flex-col justify-between p-5 text-white">
+               <div
+          className="absolute inset-0 flex flex-col justify-between p-5"
+          style={{
+            background: `linear-gradient(to bottom, rgba(11,25,44,${0.55 + (contrasteFondo || 0) / 200}), rgba(0,0,0,${0.15 + (contrasteFondo || 0) / 200}), rgba(11,25,44,${0.75 + (contrasteFondo || 0) / 200}))`,
+            color: colorTextoHex || '#FFFFFF',
+          }}
+        >
           <div>
             <span className="inline-block bg-amber-500 text-[#0B192C] text-[9px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded">
               {idiomaObra}
             </span>
-            <p className="text-[10px] uppercase tracking-widest text-amber-300 font-bold mt-2">
+            <p
+              className="text-[10px] uppercase tracking-widest font-bold mt-2"
+              style={{ color: acentoTextoHex || '#FBBF24' }}
+            >
               {subcategoria}
             </p>
             <h3 className="text-lg font-serif font-extrabold leading-snug mt-1.5 drop-shadow">
@@ -114,12 +130,15 @@ export default function VistaPreviaEditorial({
             </h3>
           </div>
 
-          <div className="border-t border-amber-400/40 pt-3">
-            <p className="text-[10px] uppercase tracking-wider text-slate-300">Escrito por</p>
-            <p className="text-xs font-bold tracking-wide text-amber-300 uppercase mt-0.5">
+          <div className="border-t border-white/25 pt-3">
+            <p className="text-[10px] uppercase tracking-wider opacity-80">Escrito por</p>
+            <p
+              className="text-xs font-bold tracking-wide uppercase mt-0.5"
+              style={{ color: acentoTextoHex || '#FBBF24' }}
+            >
               {autorMostrar}
             </p>
-            <p className="text-[9px] text-slate-400 mt-2 tracking-widest uppercase">
+            <p className="text-[9px] opacity-75 mt-2 tracking-widest uppercase">
               VellumHub Press
             </p>
           </div>
