@@ -511,11 +511,12 @@ manuscritoFile,
   className="hidden"
                     />
                   </label>
-                                  <GeneradorPortadaIA
+                                        <GeneradorPortadaIA
         titulo={titulo}
         autor={autor}
         categoria={categoria}
         sinopsis={sinopsis}
+        imagenSubidaUrl={portadaPreview}
         onPortadaGenerada={(archivo, previewUrl) => {
           setPortadaFile(archivo);
           setPortadaPreview(previewUrl);

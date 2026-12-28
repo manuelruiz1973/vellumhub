@@ -108,6 +108,7 @@ export default function VistaPreviaEditorial({
               className={`w-full h-full object-cover ${portadaPreview ? 'opacity-100' : 'opacity-85'}`}
             />
             {/* Solo muestra textos superpuestos si el autor aún no ha subido/generado portada */}
+            {!portadaPreview && (
                <div
           className="absolute inset-0 flex flex-col justify-between p-5"
           style={{
@@ -143,8 +144,8 @@ export default function VistaPreviaEditorial({
             </p>
           </div>
         </div>
+        )}
           </div>
-
           <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
             <div>
               <p className="text-[11px] font-bold text-amber-600">

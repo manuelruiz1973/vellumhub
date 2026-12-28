@@ -17,8 +17,9 @@ interface GeneradorPortadaIAProps {
   autor: string;
   categoria?: string;
   sinopsis?: string;
+  imagenSubidaUrl?: string | null;
   onPortadaGenerada: (archivo: File, previewUrl: string) => void;
-    onEstiloCambio?: (estilo: { colorHex: string; acentoHex: string; contraste: number }) => void;
+  onEstiloCambio?: (estilo: { colorHex: string; acentoHex: string; contraste: number }) => void;
 }
 
 const ESTILOS_EDITORIALES = [
@@ -105,6 +106,7 @@ export default function GeneradorPortadaIA({
   autor,
   categoria = '',
   sinopsis = '',
+  imagenSubidaUrl,
     onPortadaGenerada,
   onEstiloCambio,
 }: GeneradorPortadaIAProps) {
@@ -122,7 +124,7 @@ const [modalAmpliado, setModalAmpliado] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-    useEffect(() => {
+     useEffect(() => {
     onEstiloCambio?.({
       colorHex: colorLetra.hex,
       acentoHex: colorLetra.acento,
@@ -133,6 +135,15 @@ const [modalAmpliado, setModalAmpliado] = useState(false);
     }
   }, [colorLetra, oscurecerFondo, titulo, autor, categoria]);
 
+  useEffect(() => {
+    if (!imagenSubidaUrl || !imagenSubidaUrl.startsWith('blob:')) return;
+    const img = new Image();
+    img.onload = () => {
+      setImagenBaseIA(img);
+      renderizarPortadaEnCanvas(img);
+    };
+    img.src = imagenSubidaUrl;
+  }, [imagenSubidaUrl]);
   function renderizarPortadaEnCanvas(img: HTMLImageElement | null) {
     const canvas = canvasRef.current || document.createElement('canvas');
     canvas.width = 1000;
