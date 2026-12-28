@@ -55,7 +55,9 @@ export async function POST(req: Request) {
     }
 
     const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://vellumhubooks.com').replace(/\/$/, '');
-
+  if (metodo === 'yape') {
+    return NextResponse.json({ ok: true, ventaId: venta.id });
+  }
     // 2. Cobro automático en Soles (PEN) con Yape, Plin y Tarjetas vía MercadoPago Perú
     if (metodo === 'mercadopago') {
       const mpAccessToken = (process.env.MERCADOPAGO_ACCESS_TOKEN || '').trim();

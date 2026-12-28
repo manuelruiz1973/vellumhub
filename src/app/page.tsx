@@ -290,77 +290,46 @@ if (paquetesData) setPaquetesLibros(paquetesData);
     setSubcategoriaActiva('ALL');
   };
 
-const iniciarCompra = async (metodo: 'stripe' | 'mercadopago' | 'yape') => {
-  if (!libroSeleccionado) return;
-  if (!compradorEmail || !compradorEmail.includes('@')) {
-    alert('Por favor ingresa un correo electrónico válido para enviarte el libro.');
-    return;
-  }
+    const iniciarCompra = async (metodo: 'stripe' | 'mercadopago' | 'yape') => {
+    if (!libroSeleccionado) return;
+    if (!compradorEmail || !compradorEmail.includes('@')) {
+      alert('Por favor ingresa un correo electrónico válido para enviarte el libro.');
+      return;
+    }
 
-  setProcesandoPago(metodo);
-
-  if (metodo === 'yape') {
+    setProcesandoPago(metodo);
     try {
-      const montoFinal = Number(
-        (libroSeleccionado.precioUSD * (1 - descuentoAplicado / 100)).toFixed(2)
-      );
-
-      const { error } = await supabase.from('ventas').insert([
-        {
-          libro_id: libroSeleccionado.id,
-          libro_titulo: libroSeleccionado.titulo,
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          libroId: libroSeleccionado.id,
+          titulo: libroSeleccionado.titulo,
           autor: libroSeleccionado.autor,
-          comprador_email: compradorEmail.trim(),
-          monto_usd: montoFinal,
-          metodo_pago: 'yape',
-          estado: 'pendiente',
-        },
-      ]);
-
-      if (error) {
-        alert('Error al registrar el pedido. Intenta nuevamente.');
-        return;
+          precioUSD: libroSeleccionado.precioUSD,
+          descuentoPorcentaje: descuentoAplicado,
+          codigoCupon: codigoCuponInput,
+          compradorEmail,
+          metodo,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        alert(
+          '¡Pedido registrado! Envía tu constancia por WhatsApp (+51 904 017 098). En cuanto validemos el pago en nuestro panel, recibirás el libro en tu correo.'
+        );
+        setLibroSeleccionado(null);
+      } else if (data.url) {
+        window.location.href = data.url;
+      } else {
+        alert(data.error || 'No se pudo iniciar el pago.');
       }
-
-      alert(
-        '¡Pedido registrado! Envía tu constancia por WhatsApp (+51 904 017 098). En cuanto validemos el pago, recibirás el libro en tu correo.'
-      );
-      setLibroSeleccionado(null);
     } catch {
-      alert('Ocurrió un error al registrar tu pedido.');
+      alert('Error de conexión con la pasarela de pago.');
     } finally {
       setProcesandoPago(null);
     }
-    return;
-  }
-
-  try {
-    const res = await fetch('/api/checkout', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        libroId: libroSeleccionado.id,
-        titulo: libroSeleccionado.titulo,
-        autor: libroSeleccionado.autor,
-        precioUSD: libroSeleccionado.precioUSD,
-        descuentoPorcentaje: descuentoAplicado,
-        codigoCupon: codigoCuponInput,
-        compradorEmail,
-        metodo,
-      }),
-    });
-    const data = await res.json();
-    if (data.url) {
-      window.location.href = data.url;
-    } else {
-      alert(data.error || 'No se pudo iniciar el pago.');
-    }
-  } catch {
-    alert('Error de conexión con la pasarela de pago.');
-  } finally {
-    setProcesandoPago(null);
-  }
-};
+  };
     const validarCuponCompra = async () => {
     if (!codigoCuponInput.trim()) return;
     const { data } = await supabase
