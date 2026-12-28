@@ -171,29 +171,30 @@ const [precioImpresoUSD, setPrecioImpresoUSD] = useState('24.90');
     setSubcategoria(CATEGORIAS_AMAZON[nuevaCat].subcategorias[0]);
   };
 
-  const handlePortadaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+   const handlePortadaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setPortadaFile(file);
-      setPortadaPreview(URL.createObjectURL(file));
-    }
+    if (!file) return;
+    setPortadaFile(file);
+    setPortadaPreview(URL.createObjectURL(file));
   };
+
   const [aceptoAutoria, setAceptoAutoria] = useState(false);
   const [aceptoLicencia, setAceptoLicencia] = useState(false);
   const [aceptoPoliticas, setAceptoPoliticas] = useState(false);
 
   const cumpleRequisitosLegales = aceptoAutoria && aceptoLicencia && aceptoPoliticas;
-    const handleArchivoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+
+  const handleArchivoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const maxMB = 250;
-    if (file.size > maxMB * 1024 * 1024) {
-      alert(`El archivo supera el límite máximo permitido de ${maxMB} MB. Comprímelo e intenta nuevamente.`);
+    const esPdf =
+      file.type === 'application/pdf' ||
+      file.name.toLowerCase().endsWith('.pdf');
+    if (!esPdf) {
+      alert('Formato no permitido. Sube tu manuscrito únicamente en PDF (.pdf).');
       e.target.value = '';
-      setManuscritoFile(null);
-      setArchivoNombre('');
-      return;    }
+      return;
+    }
 
     setManuscritoFile(file);
     const tamanoMB = (file.size / (1024 * 1024)).toFixed(1);
@@ -483,12 +484,12 @@ manuscritoFile,
                     <ImageIcon className="w-8 h-8 text-[#0B192C] mb-2" />
                     <span className="text-sm font-bold text-slate-800">{t.uploadCover}</span>
                     <span className="text-xs text-slate-500 mt-1">{t.coverHint}</span>
-                    <input
-                      type="file"
-                      accept="image/png, image/jpeg, image/webp"
-                      onChange={handlePortadaChange}
-                      className="hidden"
-                    />
+<input
+  type="file"
+  accept="image/*"
+  onChange={handlePortadaChange}
+  className="hidden"
+/>
 
                   </label>
 
@@ -498,11 +499,11 @@ manuscritoFile,
                       {archivoNombre || t.uploadManuscript}
                     </span>
 <span className="text-xs text-slate-500 mt-1">{t.manuscriptHint}</span>
-                    <input
-                      type="file"
-                      accept=".pdf,.epub,.docx"
-                      onChange={handleArchivoChange}
-                      className="hidden"
+<input
+  type="file"
+  accept=".pdf,application/pdf"
+  onChange={handleArchivoChange}
+  className="hidden"
                     />
                   </label>
                             <GeneradorPortadaIA
