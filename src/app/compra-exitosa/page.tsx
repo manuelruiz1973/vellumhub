@@ -99,31 +99,14 @@ function ContenidoCompraExitosa() {
             setLibroAutor(libro.autor || 'Autor VellumHub');
             setTextoNarracion(libro.capitulo_muestra || libro.sinopsis || '');
 
-            if (libro.manuscrito_url) {
-              if (libro.manuscrito_url.startsWith('r2:')) {
-                const resDl = await fetch('/api/r2', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    accion: 'download',
-                    fileKey: libro.manuscrito_url,
-                  }),
-                });
-                const dlData = await resDl.json();
-                if (dlData.downloadUrl) setDescargaUrl(dlData.downloadUrl);
-              } else {
-                const { data: signed } = await supabase.storage
-                  .from('manuscritos')
-                  .createSignedUrl(libro.manuscrito_url, 3600);
-                if (signed?.signedUrl) setDescargaUrl(signed.signedUrl);
-              }
-            }
-          }
+                           if (libro.manuscrito_url && ventaId) {
+          setDescargaUrl(`/api/descargar-libro?venta_id=${ventaId}`);
         }
       }
       setCargando(false);
     }
-
+  }
+}
     verificarYPrepararDescarga();
   }, [ventaId]);
 
