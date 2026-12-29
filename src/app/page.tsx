@@ -61,6 +61,7 @@ const TEXTOS: Record<
     payLocalBtn: string;
     writersBtn: string;
 adminBtn: string;
+myPurchasesBtn: string;
   }
 > = {
   es: {
@@ -88,7 +89,8 @@ adminBtn: string;
     payLocalBtn: 'Yape / Plin / Mercado Pago',
     writersBtn: 'Portal Escritores',
 adminBtn: 'Admin',
-  },
+myPurchasesBtn: 'Mis Compras',
+},
   en: {
     badge: 'Global Self-Publishing Platform • 80% Royalties',
     heroTitle: 'Publish your book without borders. Reach readers worldwide.',
@@ -114,6 +116,7 @@ adminBtn: 'Admin',
     payLocalBtn: 'LatAm / Mercado Pago',
     writersBtn: 'Authors Portal',
 adminBtn: 'Admin',
+myPurchasesBtn: 'My Purchases',
   },
   pt: {
     badge: 'Plataforma Global de Autopublicação • 80% de Royalties',
@@ -140,6 +143,7 @@ adminBtn: 'Admin',
     payLocalBtn: 'Mercado Pago / Local',
     writersBtn: 'Portal Escritores',
 adminBtn: 'Admin',
+myPurchasesBtn: 'Minhas Compras',
   },
 };
 export default function VellumHubHome() {
@@ -207,6 +211,35 @@ const [ciudadPaisEnvio, setCiudadPaisEnvio] = useState('Lima, Perú');
 const [codigoCuponInput, setCodigoCuponInput] = useState('');
 const [descuentoAplicado, setDescuentoAplicado] = useState<number>(0);
 const [mensajeCupon, setMensajeCupon] = useState<string | null>(null);
+  const [modalMisCompras, setModalMisCompras] = useState(false);
+  const [emailBiblioteca, setEmailBiblioteca] = useState('');
+  const [misComprasLista, setMisComprasLista] = useState<any[]>([]);
+  const [buscandoCompras, setBuscandoCompras] = useState(false);
+  const [busquedaRealizada, setBusquedaRealizada] = useState(false);
+
+  const buscarMisCompras = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!emailBiblioteca.trim() || !emailBiblioteca.includes('@')) {
+      alert('Por favor ingresa un correo electrónico válido.');
+      return;
+    }
+    setBuscandoCompras(true);
+    setBusquedaRealizada(false);
+    try {
+      const res = await fetch('/api/mis-compras', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailBiblioteca.trim() }),
+      });
+      const data = await res.json();
+      setMisComprasLista(data.compras || []);
+      setBusquedaRealizada(true);
+    } catch {
+      alert('Error de conexión al consultar tus compras.');
+    } finally {
+      setBuscandoCompras(false);
+    }
+  };
   const t = TEXTOS[idioma];
 
   useEffect(() => {
@@ -375,13 +408,19 @@ if (paquetesData) setPaquetesLibros(paquetesData);
               ))}
             </div>
 
-            <a
-              href="/acceso"
-              className="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs sm:text-sm px-3 py-2 rounded-lg transition"
-            >
-              {t.writersBtn}
-            </a>
+                        <button
+                onClick={() => setModalMisCompras(true)}
+                className="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
+              >
+                {t.myPurchasesBtn}
+              </button>
 
+              <a
+                href="/acceso"
+                className="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium px-3 py-1.5 rounded-lg text-xs transition"
+              >
+                {t.writersBtn}
+              </a>
             <a
               href="/admin"
               className="inline-flex items-center gap-1.5 bg-slate-800/60 hover:bg-slate-700 text-amber-300 border border-slate-700 font-semibold text-xs sm:text-sm px-3 py-2 rounded-lg transition"
@@ -1040,6 +1079,90 @@ if (paquetesData) setPaquetesLibros(paquetesData);
           }
         }}
       />
+            {modalMisCompras && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white text-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 relative">
+            <button
+              onClick={() => setModalMisCompras(false)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer"
+            >
+              ✕
+            </button>
+
+            <h3 className="text-xl font-serif font-extrabold text-[#0B192C]">
+              📚 {t.myPurchasesBtn} · VellumHub
+            </h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Ingresa el correo con el que realizaste tu compra para leer o descargar tus libros.
+            </p>
+
+            <form onSubmit={buscarMisCompras} className="mt-4 flex gap-2">
+              <input
+                type="email"
+                required
+                value={emailBiblioteca}
+                onChange={(e) => setEmailBiblioteca(e.target.value)}
+                placeholder={t.emailPh}
+                className="flex-1 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-amber-500"
+              />
+              <button
+                type="submit"
+                disabled={buscandoCompras}
+                className="bg-[#0B192C] hover:bg-slate-800 text-amber-400 font-bold px-4 py-2.5 rounded-xl text-sm transition cursor-pointer disabled:opacity-60"
+              >
+                {buscandoCompras ? 'Buscando...' : 'Buscar'}
+              </button>
+            </form>
+
+            {busquedaRealizada && (
+              <div className="mt-5 max-h-72 overflow-y-auto space-y-2.5 pr-1">
+                {misComprasLista.length === 0 ? (
+                  <p className="text-sm text-slate-500 text-center py-6 bg-slate-50 rounded-xl border border-slate-200">
+                    No encontramos compras registradas con este correo.
+                  </p>
+                ) : (
+                  misComprasLista.map((compra) => (
+                    <div
+                      key={compra.id}
+                      className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3"
+                    >
+                      <div>
+                        <p className="font-bold text-sm text-[#0B192C] line-clamp-1">
+                          {compra.libro_titulo}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          ${Number(compra.monto_usd || 0).toFixed(2)} USD ·{' '}
+                          {compra.estado === 'pagado' ? (
+                            <span className="text-emerald-600 font-bold">Aprobado</span>
+                          ) : (
+                            <span className="text-amber-600 font-bold">En verificación</span>
+                          )}
+                        </p>
+                      </div>
+
+                      {compra.estado === 'pagado' ? (
+                        <a
+                          href={`/compra-exitosa?venta_id=${compra.id}`}
+                          className="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition"
+                        >
+                          Abrir / Descargar
+                        </a>
+                      ) : (
+                        <a
+                          href={`/compra-exitosa?venta_id=${compra.id}`}
+                          className="shrink-0 bg-amber-100 text-amber-800 text-xs font-bold px-3 py-2 rounded-lg"
+                        >
+                          Ver estado
+                        </a>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
