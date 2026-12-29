@@ -13,7 +13,8 @@ export async function POST(req: Request) {
     const remitente =
       process.env.EMAIL_REMITENTE ||
       process.env.RESEND_FROM_EMAIL ||
-      'VellumHub <onboarding@resend.dev>';
+      'VellumHub <ventas@vellumhubooks.com>'
+
 
     if (!apiKey) {
       console.warn('RESEND_API_KEY no configurada; omitiendo envío:', tipo, destinatario);
